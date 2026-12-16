@@ -1,2 +1,165 @@
 # DNS Swap
 
+A native macOS menu bar app for switching Wi-Fi DNS between:
+
+- **DHCP Default** — no manual DNS; your router supplies it
+- **Quad9** — `9.9.9.9`, `149.112.112.112`
+- **Google DNS** — `8.8.8.8`, `8.8.4.4`
+- **Cloudflare** — `1.1.1.1`, `1.0.0.1`
+- **AdGuard DNS** — `94.140.14.14`, `94.140.15.15`
+- **OpenDNS** — `208.67.222.222`, `208.67.220.220`
+- **Mullvad DNS** — `194.242.2.2`, `194.242.2.3`
+- **NextDNS** — `45.90.28.0`, `45.90.30.0`
+
+**IPv4 only.** Profiles configure IPv4 DNS addresses; this app does not manage
+IPv6 DNS.
+
+## System Requirements
+
+- **macOS 13.0 Ventura or later** (the app's minimum deployment target).
+- **Apple Silicon Mac** for the prebuilt bundle (arm64). Intel Macs can build
+  their own copy with `./build.sh`, which targets the host architecture.
+- Building from source needs **Xcode Command Line Tools** (`swiftc` +
+  `codesign`); install with `xcode-select --install` if missing.
+- An admin password is needed **once** for `setup.sh`, and once per custom
+  profile when creating/updating its Network Location. After that the app runs
+  entirely without elevation (Network Locations are user-level).
+
+## Custom DNS profiles
+
+Beyond the built-in list, you can add your own entries from **Settings… →
+Manage DNS Entries**:
+
+- **+ Add Entry** — inline form: entry name, primary IP, optional fallback IP.
+  Saving creates a matching macOS Network Location and adds it to the menu.
+- **Trash icon** removes an entry; **up/down arrows** re-order entries (order
+  persists and drives the menu bar list order too).
+
+Custom profiles live in a dedicated Settings window with three panes:
+
+- **General** — Start at Login toggle, Automatic Updates preference, and an
+  Onboarding section with a **Reset** button that re-shows the first-run
+  welcome window. Registers/unregisters the app as a login item via
+  `SMAppService` (appears under System Settings → General → Login Items). No
+  extra Privacy & Security permission needed.
+- **Manage DNS Entries** — add/remove/re-order custom entries
+- **About** — version, build, copyright year, GitHub link
+
+Custom profiles are stored in
+`~/Library/Application Support/DNS Swap/custom-profiles.json` (plus a flat
+`.txt` companion used by `setup.sh`).
+
+Creating or updating a custom profile's location needs admin rights **once per
+profile**. The app shows the standard macOS authorization dialog for this; if
+ever that fails, run:
+
+```bash
+sudo bash setup.sh --sync-custom
+```
+
+`--sync-custom` applies every saved custom profile (create/update locations,
+set DNS, verify), removes any previously synced location no longer in your
+custom list, and restores your original location afterwards. It does **not**
+touch the built-in profiles.
+
+## How it works (no sudo after setup)
+
+macOS **Network Locations** are user-level: switching between them needs no
+administrator password. Each location stores its own DNS configuration, so the
+app just runs `networksetup -switchtolocation "<name>"`.
+
+- One-time `setup.sh` (sudo) creates the five locations and sets their DNS.
+- The app switches locations and reads status — all without elevation.
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `DNSSwapApp.swift` | Single-file SwiftUI menu bar app (`--status` CLI mode included) |
+| `setup.sh` | One-time privileged setup: creates/updates the Network Locations |
+| `build.sh` | Compiles with `swiftc`, assembles `.app`, ad-hoc codesigns |
+| `make_appicon.py` | Regenerates `assets/AppIcon.icns` from a 1024px source PNG (stdlib + `sips`) |
+| `assets/` | Icon artwork: menu bar template, app icon icns + its 1024px source |
+
+## Setup (once)
+
+```bash
+cd "/your/path/to/DNS Swap"   # clone or copy the project anywhere you like
+sudo bash setup.sh
+```
+
+The script is self-verifying: it creates each location, switches to it, sets
+its DNS, reads it back, and prints ✓/✗ per profile. It ends on **DHCP Default**
+and clears any stray manual DNS override.
+
+## Build & run
+
+```bash
+./build.sh          # builds "DNS Swap.app" in this folder
+open "DNS Swap.app" # launches it; icon appears in the menu bar
+```
+
+The app polls every 5 seconds, shows a checkmark next to the active profile,
+a live status line (current location + DNS servers), an **Open Network Settings…**
+item (jumps straight to System Settings → Network), and Refresh/Quit buttons.
+Menu bar icon: a pre-rendered template PNG (`assets/icon-template.png`) that
+macOS recolors automatically — black on light menu bars, white on dark ones.
+
+## Onboarding
+
+A four-step welcome window shows on first launch; the artwork is the app icon
+and the copy is placeholder text for now. Checking **Don't show this window
+again** — or finishing with End — marks it as seen so it won't appear next
+launch. To reset, use the **Reset** button in Settings → General, or run:
+`defaults delete com.skottles.dnsswap dnsswap.onboardingCompleted`.
+
+## Credits
+
+- Menu bar and app icon glyph: ["DNS" icon](https://iconoir.com/icons/dns) by
+  [Iconoir](https://iconoir.com/), used under the MIT license.
+- Settings sidebar glyphs (white-on-transparent renders baked into the colored
+  chips): [Settings](https://iconoir.com/icons/settings),
+  [Line space](https://iconoir.com/icons/line-space) and
+  [Info circle](https://iconoir.com/icons/info-circle) icons by
+  [Iconoir](https://iconoir.com/), used under the MIT license.
+
+## License
+
+This project is released under the [MIT license](https://mit-license.org/) —
+see [`LICENSE`](LICENSE) for the full text.
+
+Quick state check from Terminal without opening the menu:
+
+```bash
+"./DNS Swap.app/Contents/MacOS/DNSSwap" --status
+```
+
+## Privacy
+
+DNS Swap has **no analytics and no tracking**: it collects no usage data, sends
+nothing over the network, and stores everything locally (Network Locations,
+custom-profiles JSON, UserDefaults). The only outbound calls are the local
+`networksetup` commands it runs on your Mac.
+
+## Caveats
+
+- Locations apply **globally across interfaces** (Wi-Fi and Ethernet share the
+  same location config). If a home DNS profile is active while you're away from
+  home, DNS won't resolve until you switch back — same behavior as setting DNS
+  directly.
+- The app is ad-hoc signed for local use only. Gatekeeper may ask to confirm on
+  first launch (right-click → Open); it will not survive a quarantine download.
+- To change profile IPs later: edit `profiles` in `DNSSwapApp.swift` **and**
+  re-run `setup.sh`.
+
+## Troubleshooting
+
+- **"Run setup.sh first" warning in the menu** → locations don't exist yet; run
+  `sudo bash setup.sh`.
+- **Switch fails with an error line** → shown in red in the menu; usually means
+  a location was deleted or renamed outside this app. Re-run setup.sh.
+- **"Couldn't apply … automatically (needs admin)" after adding a custom
+  profile** → the authorization dialog was cancelled or failed. Run
+  `sudo bash setup.sh --sync-custom` to apply it from Terminal.
+- **No menu bar icon after launch** → check that no other DNS Swap instance is
+  running (`pkill -f DNSSwap`), then `open "DNS Swap.app"` again.
