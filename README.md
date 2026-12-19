@@ -24,6 +24,8 @@ IPv6 DNS.
 - An admin password is needed **once** for `setup.sh`, and once per custom
   profile when creating/updating its Network Location. After that the app runs
   entirely without elevation (Network Locations are user-level).
+- **Tested on:** M4 MacBook Pro running macOS 26.6.2 (Tahoe). Other Macs and
+  macOS versions are untested but should work via `./build.sh`.
 
 ## Custom DNS profiles
 

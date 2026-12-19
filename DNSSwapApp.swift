@@ -2,6 +2,27 @@ import Foundation
 import SwiftUI
 import AppKit
 import ServiceManagement
+
+// MARK: - Accessibility identifiers
+//
+// Every interactive element carries an `.accessibilityIdentifier()` (a stable,
+// machine-readable handle) plus an explicit `.accessibilityLabel()` — what
+// VoiceOver reads, and what System Events matches elements by name. Without an
+// explicit label SwiftUI buttons in this app expose no AXName at all, which
+// breaks both screen-reader users and any automation that locates controls by
+// name.
+//
+// Scheme: `<area>-<element>`, e.g. `onboarding-next`, `general-reset-onboarding`,
+// `menu-settings`. Dynamic elements embed context: `manage-delete-2` (row 2's
+// trash button), `menu-profile-Quad9` (a menu row).
+//
+// System Events has no `id` property, and SwiftUI labels don't reach its name
+// matching through NSHostingController — so the reliable automation path is
+// tools/a11y.swift, which finds elements by AXIdentifier (or title) via the
+// Accessibility API and clicks them with CGEvent:
+//   ./tools/a11y onboarding-next        # click a button by identifier
+//   ./tools/a11y --title "Settings…"    # click a menu item by title
+//   ./tools/a11y --dump                 # print the window tree with ids
 // MARK: - DNS profiles
 
 /// A switchable DNS profile. Each one maps to a macOS Network Location
@@ -597,6 +618,8 @@ struct SettingsView: View {
                 )
                 // Side margins so the selection pill never touches sidebar edges
                 .padding(.horizontal, 8)
+                .accessibilityIdentifier("settings-sidebar-" + section.rawValue.lowercased().replacingOccurrences(of: " ", with: "-"))
+                .accessibilityLabel(section.rawValue)
             }
             Spacer()
         }
@@ -725,6 +748,8 @@ struct GeneralPaneView: View {
         )) {}
         .toggleStyle(.switch)
         .tint(Self.accent)
+        .accessibilityIdentifier("general-start-at-login")
+        .accessibilityLabel("Start at login")
     }
 
     /// Automatic Updates switch. The preference persists now; the actual
@@ -733,6 +758,8 @@ struct GeneralPaneView: View {
         Toggle(isOn: $automaticUpdates) {}
             .toggleStyle(.switch)
             .tint(Self.accent)
+            .accessibilityIdentifier("general-automatic-updates")
+            .accessibilityLabel("Automatic updates")
     }
 
     /// Placeholder "Check Now" button — disabled until the update check is
@@ -741,6 +768,8 @@ struct GeneralPaneView: View {
         Button("Check Now") {}
             .buttonStyle(.plain)
             .disabled(true)
+            .accessibilityIdentifier("general-check-now")
+            .accessibilityLabel("Check Now")
             .font(.system(size: 12, weight: .medium))
             .foregroundColor(Self.accent)
             .padding(.horizontal, 10)
@@ -748,22 +777,17 @@ struct GeneralPaneView: View {
             .background(RoundedRectangle(cornerRadius: 8).fill(Self.accent.opacity(0.12)))
     }
 
-    /// True once onboarding has been completed or dismissed with "Don't show
-    /// this window again". The reset button is disabled when there's nothing
-    /// to reset — the wizard will open itself at next launch anyway.
-    private var isOnboardingCompleted: Bool {
-        UserDefaults.standard.bool(forKey: OnboardingKeys.done)
-    }
-
-    /// Clears the onboarding-completed flag; the welcome window then opens
-    /// automatically at next launch (see MenuBarIconView's first-launch hook).
+    /// Clears the onboarding-completed flag. Always enabled — pressing it when
+    /// already clear is a harmless no-op that re-arms the wizard; the welcome
+    /// window then opens automatically at next launch (see AppDelegate's hook).
     private var resetOnboardingButton: some View {
         Button("Reset") {
             UserDefaults.standard.removeObject(forKey: OnboardingKeys.done)
             didResetOnboarding = true
         }
         .buttonStyle(.plain)
-        .disabled(!isOnboardingCompleted)
+        .accessibilityIdentifier("general-reset-onboarding")
+        .accessibilityLabel("Reset onboarding")
         .font(.system(size: 12, weight: .medium))
         .foregroundColor(Self.accent)
         .padding(.horizontal, 10)
@@ -853,6 +877,8 @@ struct ManagePaneView: View {
                     if showAddForm { reset(); showAddForm = false } else { showAddForm = true }
                 }
                 .buttonStyle(.plain).foregroundColor(.accentColor)
+                .accessibilityIdentifier(showAddForm ? "manage-cancel-form" : "manage-add-entry")
+                .accessibilityLabel(showAddForm ? "Cancel" : "+ Add Entry")
             }
 
             if showAddForm {
@@ -872,13 +898,19 @@ struct ManagePaneView: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("New Custom DNS Entry").font(.system(size: 12, weight: .semibold))
             TextField("Entry name", text: $name).textFieldStyle(.roundedBorder)
+                .accessibilityIdentifier("manage-name-field")
+                .accessibilityLabel("Entry name")
             HStack {
                 Text("Primary:").font(.system(size: 11))
                 TextField("e.g. 9.9.9.9", text: $primary).textFieldStyle(.roundedBorder)
+                    .accessibilityIdentifier("manage-primary-field")
+                    .accessibilityLabel("Primary DNS server")
             }
             HStack {
                 Text("Fallback (optional):").font(.system(size: 11))
                 TextField("e.g. 149.112.112.112", text: $secondary).textFieldStyle(.roundedBorder)
+                    .accessibilityIdentifier("manage-secondary-field")
+                    .accessibilityLabel("Fallback DNS server (optional)")
             }
             if let err = errorMsg {
                 Text(err).font(.system(size: 11)).foregroundColor(.red)
@@ -893,6 +925,8 @@ struct ManagePaneView: View {
                     }
                 }
                 .disabled(!isValid)
+                .accessibilityIdentifier("manage-save")
+                .accessibilityLabel("Save")
             }
         }
         .padding(14)
@@ -905,8 +939,12 @@ struct ManagePaneView: View {
                 HStack(spacing: 8) {
                     Button { state.moveCustom(idx, by: -1) } label: { Image(systemName: "chevron.up") }
                         .buttonStyle(.plain).disabled(idx == 0).foregroundColor(.secondary)
+                        .accessibilityIdentifier("manage-move-up-\(idx)")
+                        .accessibilityLabel("Move up")
                     Button { state.moveCustom(idx, by: 1) } label: { Image(systemName: "chevron.down") }
                         .buttonStyle(.plain).disabled(idx == state.customProfiles.count - 1).foregroundColor(.secondary)
+                        .accessibilityIdentifier("manage-move-down-\(idx)")
+                        .accessibilityLabel("Move down")
                     VStack(alignment: .leading, spacing: 2) {
                         Text(profile.name).font(.system(size: 12, weight: .medium))
                         Text(profile.servers.joined(separator: ", ")).font(.system(size: 10)).foregroundColor(.secondary)
@@ -914,6 +952,8 @@ struct ManagePaneView: View {
                     Spacer()
                     Button { state.deleteCustom(profile) } label: { Image(systemName: "trash") }
                         .buttonStyle(.plain).foregroundColor(.red)
+                        .accessibilityIdentifier("manage-delete-\(idx)")
+                        .accessibilityLabel("Delete \(profile.name)")
                 }
                 .padding(.horizontal, 12).padding(.vertical, 8)
                 Divider()
@@ -945,6 +985,8 @@ struct AboutPaneView: View {
                     if let url = URL(string: "https://github.com/skottles") { NSWorkspace.shared.open(url) }
                 }
                 .buttonStyle(.plain).foregroundColor(Color(red: 0.16, green: 0.45, blue: 0.92))
+                .accessibilityIdentifier("about-github-link")
+                .accessibilityLabel("GitHub repository (github.com/skottles)")
             }
         }
         .background(RoundedRectangle(cornerRadius: 10).fill(Color(NSColor.controlBackgroundColor)))
@@ -995,6 +1037,8 @@ struct MenuBarIconView: View {
     var body: some View {
         if let img = MenuBarIcons.image() {
             Image(nsImage: img)
+                .accessibilityIdentifier("menu-bar-icon")
+                .accessibilityLabel("DNS Swap menu")
         } else {
             // Fallback if the PNG assets are missing from the bundle.
             Image(systemName: "network")
@@ -1072,6 +1116,8 @@ struct MenuContentView: View {
                         }
                     }
                 }
+                .accessibilityIdentifier("menu-profile-" + row.locationName.replacingOccurrences(of: " ", with: "-"))
+                .accessibilityLabel(row.name)
             }
 
             // Custom section is always shown; the Add item sits at the bottom
@@ -1092,6 +1138,8 @@ struct MenuContentView: View {
                         }
                     }
                 }
+                .accessibilityIdentifier("menu-profile-" + row.locationName.replacingOccurrences(of: " ", with: "-"))
+                .accessibilityLabel(row.name)
             }
             Button(action: {
                 state.openSettings(initialSection: .manage) { id in openWindow(id: id) }
@@ -1103,6 +1151,8 @@ struct MenuContentView: View {
                         .foregroundColor(.secondary)
                 }
             }
+            .accessibilityIdentifier("menu-add-custom-dns")
+            .accessibilityLabel("Add Custom DNS…")
 
             Divider()
 
@@ -1118,6 +1168,8 @@ struct MenuContentView: View {
                 }
             }
             .disabled(state.settingsButtonDisabled)
+            .accessibilityIdentifier("menu-settings")
+            .accessibilityLabel("Settings…")
 
             Button(action: { state.openNetworkSettings() }) {
                 Label {
@@ -1127,6 +1179,8 @@ struct MenuContentView: View {
                         .foregroundColor(.secondary)
                 }
             }
+            .accessibilityIdentifier("menu-open-network-settings")
+            .accessibilityLabel("Open Network Settings…")
 
             Button(action: { state.clearDNSCache() }) {
                 Label {
@@ -1136,12 +1190,18 @@ struct MenuContentView: View {
                         .foregroundColor(.secondary)
                 }
             }
+            .accessibilityIdentifier("menu-clear-dns-cache")
+            .accessibilityLabel("Clear DNS Cache")
 
             Divider()
 
             HStack(spacing: 24) {
                 Button("Refresh") { state.refresh() }
+                    .accessibilityIdentifier("menu-refresh")
+                    .accessibilityLabel("Refresh")
                 Button("Quit") { NSApplication.shared.terminate(nil) }
+                    .accessibilityIdentifier("menu-quit")
+                    .accessibilityLabel("Quit")
             }
             .font(.system(size: 11))
         }
@@ -1162,6 +1222,9 @@ struct OnboardingStep {
     let title: String
     let subtitle: String
     let body: [String]
+    /// Optional screenshot shown as the step artwork (bundled as
+    /// `onboard-<name>.png` in Resources); falls back to the app icon.
+    var screenshotName: String? = nil
 }
 
 /// Amphetamine-style onboarding window shown on first launch. The app icon is
@@ -1174,13 +1237,16 @@ struct OnboardingView: View {
                      "It only takes a few short steps. Click Next to get started."]),
         .init(title: "What does DNS Swap do?", subtitle: "Switches your Wi-Fi DNS in one click from the menu bar.",
               body: ["Each DNS setup is stored as a macOS Network Location, so switching is instant and needs no password after first-run setup.",
-                     "You can add custom entries (your own Pi-hole or other servers) from Settings → Manage DNS Entries."]),
+                     "You can add custom entries (your own Pi-hole or other servers) from Settings → Manage DNS Entries."],
+              screenshotName: "onboard-01-default"),
         .init(title: "How do I switch profiles?", subtitle: "Click the menu bar icon and pick a profile.",
               body: ["The checkmark shows which location is active. Selecting another one switches immediately.",
-                     "Custom entries appear in the same list, with up/down arrows to reorder them."]),
+                     "Custom entries appear in the same list, with up/down arrows to reorder them."],
+              screenshotName: "onboard-02-adding-dns-entry"),
         .init(title: "Thanks for using DNS Swap", subtitle: "DNS Swap is a labor of love.",
               body: ["If you find it useful and stable, a quick note on GitHub would be appreciated. Thank you!",
-                     "Questions or issues? Open an issue at github.com/skottles."]),
+                     "Questions or issues? Open an issue at github.com/skottles."],
+              screenshotName: "onboard-03-custom-dns-added"),
     ]
 
     @State private var step = 0
@@ -1193,13 +1259,35 @@ struct OnboardingView: View {
             // Artwork + headline (icon stands in for per-step illustrations)
             VStack(spacing: 14) {
                 Spacer(minLength: 32)
-                iconView(size: 150)
-                    .frame(width: 150, height: 150)
+                if let shot = Self.steps[step].screenshotName,
+                   let url = Bundle.main.url(forResource: shot, withExtension: "png"),
+                   let img = NSImage(contentsOf: url) {
+                    // Explicit size from the image's aspect ratio: max-only
+                    // frames collapse inside the flexible header (the ScrollView
+                    // below competes for space and squeezed it to a thumbnail).
+                    let maxW: CGFloat = 470, maxH: CGFloat = 250
+                    let s = min(maxW / img.size.width, maxH / img.size.height)
+                    Image(nsImage: img)
+                        .resizable()
+                        .aspectRatio(contentMode: .fit)
+                        .frame(width: img.size.width * s, height: img.size.height * s)
+                        .cornerRadius(10)
+                        .shadow(color: .black.opacity(0.18), radius: 3, y: 2)
+                        .accessibilityIdentifier("onboarding-artwork")
+                        .accessibilityLabel("Step screenshot")
+                } else {
+                    iconView(size: 150)
+                        .frame(width: 150, height: 150)
+                        .accessibilityIdentifier("onboarding-artwork")
+                        .accessibilityLabel("DNS Swap icon")
+                }
                 Text(Self.steps[step].title)
                     .font(.system(size: 26, weight: .semibold))
+                    .accessibilityIdentifier("onboarding-title")
                 Text(Self.steps[step].subtitle)
                     .font(.system(size: 13))
                     .foregroundColor(.secondary)
+                    .accessibilityIdentifier("onboarding-subtitle")
             }
             .padding(.horizontal, 40)
             .padding(.bottom, 28)   // balances the space below the divider
@@ -1225,6 +1313,8 @@ struct OnboardingView: View {
             HStack {
                 Toggle("Don't show this window again", isOn: $dontShowAgain)
                     .font(.system(size: 12))
+                    .accessibilityIdentifier("onboarding-dont-show-again")
+                    .accessibilityLabel("Don't show this window again")
                     .onChange(of: dontShowAgain) { newValue in
                         // Persist both directions: checking suppresses future
                         // launches, unchecking re-enables them.
@@ -1233,8 +1323,12 @@ struct OnboardingView: View {
                 Spacer()
                 if step > 0 {
                     Button("Previous") { prev() }
+                        .accessibilityIdentifier("onboarding-previous")
+                        .accessibilityLabel("Previous")
                 }
                 Button(isLast ? "End" : "Next") { isLast ? finish() : next() }
+                    .accessibilityIdentifier(isLast ? "onboarding-end" : "onboarding-next")
+                    .accessibilityLabel(isLast ? "End" : "Next")
             }
             .padding(.horizontal, 24)
             .padding(.vertical, 12)
@@ -1246,7 +1340,10 @@ struct OnboardingView: View {
         // whole frame on exactly 680x520 with real macOS window chrome.
         .frame(width: 680, height: 488)
         .background(Color(white: 0.93))
-        .navigationTitle("Welcome")
+        // No navigationTitle here: SwiftUI re-applying it on step changes made
+        // AppKit reset the hidden title bar to visible mid-walkthrough. The
+        // window title is set manually in AppDelegate for closeWindow()/reuse
+        // lookups, so nothing needs this hook.
     }
 
     private func next() { step = min(step + 1, Self.steps.count - 1) }

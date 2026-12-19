@@ -12,6 +12,18 @@
 		<data>
 		J4B/rZMGof73QMvrJ9mL9wkknbM=
 		</data>
+		<key>Resources/onboard-01-default.png</key>
+		<data>
+		fOC9Lwon9ycMa0uBKlAx84AxP6U=
+		</data>
+		<key>Resources/onboard-02-adding-dns-entry.png</key>
+		<data>
+		KcI954osfhkQL9h/TNYB5TslKxo=
+		</data>
+		<key>Resources/onboard-03-custom-dns-added.png</key>
+		<data>
+		Udx5qX0g2LG/Dw1KsICNOYpHeOQ=
+		</data>
 		<key>Resources/sidebar-about.png</key>
 		<data>
 		f5AwBNNYOz573gBZWErKVrGWeCY=
@@ -39,6 +51,27 @@
 			<key>hash2</key>
 			<data>
 			orAaDB0aQ/qWWOIs5V8AwcXy72Z5EmLUiXmq5/YJkts=
+			</data>
+		</dict>
+		<key>Resources/onboard-01-default.png</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			LWYWAo/sTGJ+pbD8uVuSg2uWcxBKKT9X900E5PoQsAE=
+			</data>
+		</dict>
+		<key>Resources/onboard-02-adding-dns-entry.png</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			2/Xz4FMcK6hDMKdH21vb+f8Et630fsEOZPmxVjdxFYA=
+			</data>
+		</dict>
+		<key>Resources/onboard-03-custom-dns-added.png</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			biMn0+cScANkFS1Uq/loOW6vlqozL5mNEA5KWnl1JYw=
 			</data>
 		</dict>
 		<key>Resources/sidebar-about.png</key>

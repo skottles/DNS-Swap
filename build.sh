@@ -33,6 +33,11 @@ cp assets/icon-template.png assets/AppIcon.icns \
    assets/sidebar-general.png assets/sidebar-manage.png assets/sidebar-about.png \
    "$APP/Contents/Resources/"
 
+# Onboarding step screenshots, flattened into Resources with an onboard- prefix.
+for f in assets/onboarding/*.png; do
+    cp "$f" "$APP/Contents/Resources/onboard-$(basename "$f")"
+done
+
 xcrun swiftc -O -parse-as-library -target "$TARGET" DNSSwapApp.swift -o "$APP/Contents/MacOS/DNSSwap"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
