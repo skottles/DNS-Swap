@@ -8,7 +8,7 @@ A native macOS menu bar app for switching Wi-Fi DNS between:
 - **Cloudflare** — `1.1.1.1`, `1.0.0.1`
 - **AdGuard DNS** — `94.140.14.14`, `94.140.15.15`
 - **OpenDNS** — `208.67.222.222`, `208.67.220.220`
-- **Mullvad DNS** — `194.242.2.2`, `194.242.2.3`
+- **DNS4EU** — `86.54.11.1`, `86.54.11.201`
 - **NextDNS** — `45.90.28.0`, `45.90.30.0`
 
 **IPv4 only.** Profiles configure IPv4 DNS addresses; this app does not manage
@@ -70,7 +70,7 @@ macOS **Network Locations** are user-level: switching between them needs no
 administrator password. Each location stores its own DNS configuration, so the
 app just runs `networksetup -switchtolocation "<name>"`.
 
-- One-time `setup.sh` (sudo) creates the five locations and sets their DNS.
+- One-time `setup.sh` (sudo) creates the eight locations and sets their DNS.
 - The app switches locations and reads status — all without elevation.
 
 ## Files
@@ -102,8 +102,9 @@ open "DNS Swap.app" # launches it; icon appears in the menu bar
 ```
 
 The app polls every 5 seconds, shows a checkmark next to the active profile,
-a live status line (current location + DNS servers), an **Open Network Settings…**
-item (jumps straight to System Settings → Network), and Refresh/Quit buttons.
+a live status line (current location + DNS servers), an **Open macOS Network
+Settings…** item (jumps straight to System Settings → Network), a **Check for
+Updates…** item, and Refresh/Quit buttons.
 Menu bar icon: a pre-rendered template PNG (`assets/icon-template.png`) that
 macOS recolors automatically — black on light menu bars, white on dark ones.
 
@@ -114,6 +115,35 @@ and the copy is placeholder text for now. Checking **Don't show this window
 again** — or finishing with End — marks it as seen so it won't appear next
 launch. To reset, use the **Reset** button in Settings → General, or run:
 `defaults delete com.skottles.dnsswap dnsswap.onboardingCompleted`.
+
+## Updates
+
+DNS Swap uses [Sparkle](https://sparkle-project.org/) for update checks. The
+**Check Now** button (Settings → General) and the **Check for Updates…** menu
+item both trigger a check; the **Automatic updates** toggle controls whether
+checks run in the background.
+
+No update feed is configured out of the box — until you publish one, checking
+tells you so. To enable real updates:
+
+1. Generate a signing key pair (keep the private key safe):
+   ```bash
+   generate_keys            # from Sparkle's SPM distribution bin/
+   ```
+2. Publish releases on GitHub with your app archive attached, and sign each
+   zip: `sign_update DNS-Swap-<version>.zip`.
+3. Build an appcast with `generate_appcast` (point it at the folder holding
+   your signed zips) and host `appcast.xml` somewhere reachable over HTTPS.
+4. Point DNS Swap at that feed:
+   ```bash
+   defaults write com.skottles.dnsswap dnsswap-updateFeedURL https://example.com/appcast.xml
+   ```
+   To remove the override: `defaults delete com.skottles.dnsswap dnsswap-updateFeedURL`.
+
+Notes: Sparkle verifies update signatures, so production distribution needs a
+Developer ID certificate (the ad-hoc-signed local build is for testing only).
+The framework itself is fetched by `build.sh` from Sparkle's pinned SPM release
+and cached in `.sparkle-cache/`; delete that folder to force a re-fetch.
 
 ## Credits
 
@@ -138,10 +168,11 @@ Quick state check from Terminal without opening the menu:
 
 ## Privacy
 
-DNS Swap has **no analytics and no tracking**: it collects no usage data, sends
-nothing over the network, and stores everything locally (Network Locations,
-custom-profiles JSON, UserDefaults). The only outbound calls are the local
-`networksetup` commands it runs on your Mac.
+DNS Swap has **no analytics and no tracking**: it collects no usage data and
+stores everything locally (Network Locations, custom-profiles JSON,
+UserDefaults). Its only network activity is the `networksetup` commands it runs
+on your Mac — plus Sparkle update checks, which only happen if you configure an
+appcast feed yourself (see [Updates](#updates)).
 
 ## Caveats
 

@@ -39,6 +39,15 @@
 	</dict>
 	<key>files2</key>
 	<dict>
+		<key>Frameworks/Sparkle.framework</key>
+		<dict>
+			<key>cdhash</key>
+			<data>
+			lpVxOLaVJcJN2tKZ3o7yt6VuYc8=
+			</data>
+			<key>requirement</key>
+			<string>cdhash H"96957138b69525c24ddad299de8ef2b7a56e61cf" or cdhash H"db1a47f6a95f82c00bb8937ecd29da96826206b0"</string>
+		</dict>
 		<key>Resources/AppIcon.icns</key>
 		<dict>
 			<key>hash2</key>

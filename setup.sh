@@ -8,7 +8,7 @@
 #   Cloudflare    -> 1.1.1.1, 1.0.0.1
 #   AdGuard DNS   -> 94.140.14.14, 94.140.15.15
 #   OpenDNS       -> 208.67.222.222, 208.67.220.220
-#   Mullvad DNS   -> 194.242.2.2, 194.242.2.3
+#   DNS4EU        -> 86.54.11.1, 86.54.11.201
 #   NextDNS       -> 45.90.28.0, 45.90.30.0
 #
 # After this, the menu bar app switches between locations WITHOUT sudo.
@@ -174,6 +174,12 @@ if networksetup -listlocations | grep -qxF "DNSSwapTest"; then
         && echo "Removed leftover location 'DNSSwapTest'." || true
 fi
 
+# Remove the retired Mullvad location (replaced by DNS4EU), if present.
+if networksetup -listlocations | grep -qxF "Mullvad DNS"; then
+    networksetup -deletelocation "Mullvad DNS" 2>/dev/null \
+        && echo "Removed retired location 'Mullvad DNS'." || true
+fi
+
 # Clear any manually configured DNS from the base config (removes stray overrides).
 networksetup -switchtolocation "Automatic" >/dev/null 2>&1 || true
 if networksetup -setdnsservers "$SERVICE" empty; then
@@ -198,8 +204,8 @@ verify_location "AdGuard DNS" 94.140.14.14 94.140.15.15 || exit 1
 create_location "OpenDNS"
 verify_location "OpenDNS" 208.67.222.222 208.67.220.220 || exit 1
 
-create_location "Mullvad DNS"
-verify_location "Mullvad DNS" 194.242.2.2 194.242.2.3 || exit 1
+create_location "DNS4EU"
+verify_location "DNS4EU" 86.54.11.1 86.54.11.201 || exit 1
 
 create_location "NextDNS"
 verify_location "NextDNS" 45.90.28.0 45.90.30.0 || exit 1

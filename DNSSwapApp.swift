@@ -2,6 +2,7 @@ import Foundation
 import SwiftUI
 import AppKit
 import ServiceManagement
+import Sparkle
 
 // MARK: - Accessibility identifiers
 //
@@ -42,7 +43,7 @@ let profiles: [DNSProfile] = [
     DNSProfile(displayName: "Cloudflare",   locationName: "Cloudflare",   servers: ["1.1.1.1", "1.0.0.1"]),
     DNSProfile(displayName: "AdGuard DNS",  locationName: "AdGuard DNS",  servers: ["94.140.14.14", "94.140.15.15"]),
     DNSProfile(displayName: "OpenDNS",      locationName: "OpenDNS",      servers: ["208.67.222.222", "208.67.220.220"]),
-    DNSProfile(displayName: "Mullvad DNS",  locationName: "Mullvad DNS",  servers: ["194.242.2.2", "194.242.2.3"]),
+    DNSProfile(displayName: "DNS4EU",       locationName: "DNS4EU",       servers: ["86.54.11.1", "86.54.11.201"]),
     DNSProfile(displayName: "NextDNS",      locationName: "NextDNS",      servers: ["45.90.28.0", "45.90.30.0"]),
 ]
 
@@ -663,8 +664,8 @@ struct GeneralPaneView: View {
     /// the Settings window closes. The welcome window itself opens at next launch.
     @State private var didResetOnboarding = false
 
-    /// Persists the Automatic Updates preference now; the update-checking
-    /// mechanism itself is wired up later. Defaults on, matching the reference.
+    /// Persists the Automatic Updates preference; UpdateManager mirrors it
+    /// into Sparkle's scheduler. Defaults on, matching the reference.
     @AppStorage("dnsswap.automaticUpdatesEnabled") private var automaticUpdates = true
 
     // Matches the sidebar selection green used for toggles/accents.
@@ -690,22 +691,7 @@ struct GeneralPaneView: View {
 
             Text("Adds DNS Swap to System Settings → General → Login Items. No extra permission needed — the app registers itself.")
                 .font(.system(size: 10)).foregroundColor(.secondary)
-
-            Divider()
-
-            sectionHeader("Updates")
-
-            card {
-                settingRow(
-                    title: "Automatic updates",
-                    subtitle: "Check for new versions in the background"
-                ) { autoToggle }
-                Divider()
-                settingRow(
-                    title: "Current version",
-                    subtitle: currentVersion
-                ) { checkNowButton }
-            }
+                .onAppear { loginItems.syncOnAppear() }
 
             Divider()
 
@@ -728,6 +714,22 @@ struct GeneralPaneView: View {
                         resetOnboardingButton
                     }
                 }
+            }
+
+            Divider()
+
+            sectionHeader("Updates")
+
+            card {
+                settingRow(
+                    title: "Automatic updates",
+                    subtitle: "Check for new versions in the background"
+                ) { autoToggle }
+                Divider()
+                settingRow(
+                    title: "Current version",
+                    subtitle: currentVersion
+                ) { checkNowButton }
             }
         }
     }
@@ -752,22 +754,28 @@ struct GeneralPaneView: View {
         .accessibilityLabel("Start at login")
     }
 
-    /// Automatic Updates switch. The preference persists now; the actual
-    /// update-checking mechanism is wired up later.
+    /// Automatic Updates switch. Persists the preference and mirrors it into
+    /// Sparkle's scheduler (UpdateManager). The pane is recreated on every
+    /// open, so syncing on appear keeps the manager in step with stored state.
     private var autoToggle: some View {
         Toggle(isOn: $automaticUpdates) {}
             .toggleStyle(.switch)
             .tint(Self.accent)
+            .onChange(of: automaticUpdates) { newValue in
+                UpdateManager.shared.setAutomaticChecks(newValue)
+            }
+            .onAppear { UpdateManager.shared.setAutomaticChecks(automaticUpdates) }
             .accessibilityIdentifier("general-automatic-updates")
             .accessibilityLabel("Automatic updates")
     }
 
-    /// Placeholder "Check Now" button — disabled until the update check is
-    /// implemented. Styled as a filled accent pill to match the reference.
+    /// "Check Now" — runs a Sparkle update check (menu equivalent: Check for
+    /// Updates…). Until an appcast feed is configured this explains that no
+    /// feed exists; see README → Updates. Styled as a filled accent pill to
+    /// match the reference.
     private var checkNowButton: some View {
-        Button("Check Now") {}
+        Button("Check Now") { UpdateManager.shared.checkForUpdates() }
             .buttonStyle(.plain)
-            .disabled(true)
             .accessibilityIdentifier("general-check-now")
             .accessibilityLabel("Check Now")
             .font(.system(size: 12, weight: .medium))
@@ -818,6 +826,78 @@ struct GeneralPaneView: View {
     }
 }
 
+// MARK: - Updates (Sparkle)
+
+/// UserDefaults key holding an optional custom appcast feed URL. When set,
+/// Sparkle checks that feed; while unset the app explains that no update feed
+/// is configured yet instead of attempting a check. See README → Updates for
+/// how to publish an appcast and point DNS Swap at it:
+///   defaults write com.skottles.dnsswap dnsswap-updateFeedURL https://example.com/appcast.xml
+enum UpdateKeys {
+    static let feedURL = "dnsswap.updateFeedURL"
+}
+
+/// Thin wrapper around Sparkle's SPUStandardUpdaterController. The controller
+/// is created lazily on first use, so users who never check for updates pay no
+/// startup cost. Sparkle asks the delegate below for the feed URL at check
+/// time; reading it from UserDefaults lets you point DNS Swap at your own
+/// appcast without rebuilding.
+final class UpdateManager: NSObject, SPUUpdaterDelegate {
+    static let shared = UpdateManager()
+
+    private var controller: SPUStandardUpdaterController?
+
+    /// Sparkle's delegate hook for the feed URL (preferred over setFeedURL:,
+    /// which is deprecated in Sparkle 2). Returns nil while no feed is set.
+    func feedURLString(for updater: SPUUpdater) -> String? {
+        guard let url = UserDefaults.standard.string(forKey: UpdateKeys.feedURL), !url.isEmpty else { return nil }
+        return url
+    }
+
+    private func controllerOrMake() -> SPUStandardUpdaterController {
+        if let c = controller { return c }
+        let made = SPUStandardUpdaterController(startingUpdater: false, updaterDelegate: self, userDriverDelegate: nil)
+        controller = made
+        return made
+    }
+
+    /// Manual update check — the "Check Now" button and the menu item. Shows
+    /// Sparkle's standard progress/alert UI once a feed is configured; until
+    /// then it says so plainly rather than letting Sparkle surface its generic
+    /// "misconfigured app" alert.
+    func checkForUpdates() {
+        let c = controllerOrMake()
+        guard let feed = UserDefaults.standard.string(forKey: UpdateKeys.feedURL), !feed.isEmpty else {
+            showNoFeedAlert()
+            return
+        }
+        // startUpdater is a no-op if already started; Sparkle requires it
+        // before checkForUpdates can run.
+        c.startUpdater()
+        c.checkForUpdates(nil)
+    }
+
+    /// Mirrors the "Automatic updates" preference into Sparkle's scheduler.
+    func setAutomaticChecks(_ enabled: Bool) {
+        controllerOrMake().updater.automaticallyChecksForUpdates = enabled
+    }
+
+    private func showNoFeedAlert() {
+        let alert = NSAlert()
+        alert.messageText = "No update feed configured"
+        alert.informativeText = """
+            DNS Swap doesn't have an update feed (appcast) set up yet, so there's nothing to check against.
+
+            See the README for how to publish one, then point DNS Swap at it with:
+
+            defaults write com.skottles.dnsswap dnsswap-updateFeedURL https://example.com/appcast.xml
+            """
+        alert.alertStyle = .informational
+        alert.addButton(withTitle: "OK")
+        alert.runModal()
+    }
+}
+
 /// Tracks the "Start at Login" login-item registration via SMAppService.
 @MainActor
 final class LoginItemsModel: ObservableObject {
@@ -827,6 +907,18 @@ final class LoginItemsModel: ObservableObject {
 
     func refresh() {
         isEnabled = SMAppService.mainApp.status == .enabled
+    }
+
+    /// Called when the General pane appears. The model is recreated on every
+    /// window open/close (and pane switch), so without this the toggle would
+    /// always start off even when the login item is actually registered.
+    /// Re-checks shortly after too — SMAppService's status can lag a moment.
+    func syncOnAppear() {
+        refresh()
+        refreshTimer?.invalidate()
+        refreshTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: false) { [weak self] _ in
+            Task { @MainActor in self?.refresh() }
+        }
     }
 
     func set(_ enabled: Bool) {
@@ -1173,14 +1265,14 @@ struct MenuContentView: View {
 
             Button(action: { state.openNetworkSettings() }) {
                 Label {
-                    Text("Open Network Settings…")
+                    Text("Open macOS Network Settings…")
                 } icon: {
                     Image(systemName: "gearshape")
                         .foregroundColor(.secondary)
                 }
             }
             .accessibilityIdentifier("menu-open-network-settings")
-            .accessibilityLabel("Open Network Settings…")
+            .accessibilityLabel("Open macOS Network Settings…")
 
             Button(action: { state.clearDNSCache() }) {
                 Label {
@@ -1192,6 +1284,17 @@ struct MenuContentView: View {
             }
             .accessibilityIdentifier("menu-clear-dns-cache")
             .accessibilityLabel("Clear DNS Cache")
+
+            Button(action: { UpdateManager.shared.checkForUpdates() }) {
+                Label {
+                    Text("Check for Updates…")
+                } icon: {
+                    Image(systemName: "arrow.triangle.2.circlepath")
+                        .foregroundColor(.secondary)
+                }
+            }
+            .accessibilityIdentifier("menu-check-for-updates")
+            .accessibilityLabel("Check for Updates…")
 
             Divider()
 

@@ -1,0 +1,8 @@
+# Sparkle framework cache (fetched by build.sh; not committed)
+.sparkle-cache/
+
+# macOS Finder metadata
+.DS_Store
+
+# Compiled accessibility helper (built from tools/a11y.swift on demand)
+a11y

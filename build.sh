@@ -38,7 +38,35 @@ for f in assets/onboarding/*.png; do
     cp "$f" "$APP/Contents/Resources/onboard-$(basename "$f")"
 done
 
-xcrun swiftc -O -parse-as-library -target "$TARGET" DNSSwapApp.swift -o "$APP/Contents/MacOS/DNSSwap"
+# --- Sparkle update framework -------------------------------------------------
+# Pinned prebuilt universal binary from Sparkle's SPM distribution. Cached in
+# .sparkle-cache (gitignored) so repeat builds work offline; delete the cache
+# folder to force a re-fetch. See README → Updates.
+SPARKLE_VERSION="2.11.0"
+SPARKLE_ZIP_URL="https://github.com/sparkle-project/Sparkle/releases/download/${SPARKLE_VERSION}/Sparkle-for-Swift-Package-Manager.zip"
+SPARKLE_CACHE=".sparkle-cache"
+SPARKLE_FW="$SPARKLE_CACHE/Sparkle.framework"
+
+if [ ! -x "$SPARKLE_FW/Versions/B/Sparkle" ] || [ "$(cat "$SPARKLE_CACHE/VERSION" 2>/dev/null)" != "$SPARKLE_VERSION" ]; then
+    echo "Fetching Sparkle ${SPARKLE_VERSION} (cached in $SPARKLE_CACHE)..."
+    mkdir -p "$SPARKLE_CACHE"
+    curl -sSL --fail -o "$SPARKLE_CACHE/sparkle.zip" "$SPARKLE_ZIP_URL"
+    rm -rf "$SPARKLE_CACHE/extract"
+    unzip -q "$SPARKLE_CACHE/sparkle.zip" "Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework/*" -d "$SPARKLE_CACHE/extract"
+    mv "$SPARKLE_CACHE/extract/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework" "$SPARKLE_FW"
+    rm -rf "$SPARKLE_CACHE/extract" "$SPARKLE_CACHE/sparkle.zip"
+    echo "$SPARKLE_VERSION" > "$SPARKLE_CACHE/VERSION"
+fi
+
+# Compile against the framework; @loader_path/../Frameworks lets the app find
+# it inside Contents/Frameworks at runtime.
+xcrun swiftc -O -parse-as-library -target "$TARGET" DNSSwapApp.swift -o "$APP/Contents/MacOS/DNSSwap" \
+    -F "$SPARKLE_CACHE" -framework Sparkle \
+    -Xlinker -rpath -Xlinker @loader_path/../Frameworks
+
+# Embed the framework (cp -R preserves the Versions symlinks).
+mkdir -p "$APP/Contents/Frameworks"
+cp -R "$SPARKLE_FW" "$APP/Contents/Frameworks/"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
