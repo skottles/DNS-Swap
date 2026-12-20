@@ -610,6 +610,9 @@ struct SettingsView: View {
                     }
                     .padding(.horizontal, 12)
                     .padding(.vertical, 10)
+                    // Make the whole cell — including the empty area beside the
+                    // label — part of the tap target, not just chip + text.
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .background(
