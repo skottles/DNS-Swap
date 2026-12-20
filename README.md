@@ -157,8 +157,9 @@ and cached in `.sparkle-cache/`; delete that folder to force a re-fetch.
 
 ## License
 
-This project is released under the [MIT license](https://mit-license.org/) —
-see [`LICENSE`](LICENSE) for the full text.
+This project is released under the [GNU General Public License,
+version 3 (GPL-3.0)](https://www.gnu.org/licenses/gpl-3.0.html) — see
+[`LICENSE`](LICENSE) for the full text.
 
 Quick state check from Terminal without opening the menu:
 
