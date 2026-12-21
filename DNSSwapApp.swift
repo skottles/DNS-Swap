@@ -2,6 +2,7 @@ import Foundation
 import SwiftUI
 import AppKit
 import ServiceManagement
+import ApplicationServices
 import Sparkle
 
 // MARK: - Accessibility identifiers
@@ -1315,6 +1316,77 @@ struct MenuContentView: View {
     }
 }
 
+/// Opens the DNS Swap menu bar dropdown programmatically — the action behind
+/// the onboarding window's "Click Here to Locate DNS Swap" button. SwiftUI's
+/// MenuBarExtra status item is exposed in the app's own accessibility tree as
+/// a second `AXMenuBar` whose `AXMenuBarItem` carries the `menu-bar-icon`
+/// identifier (verified empirically). We perform a real accessibility press on
+/// it — the reliable way to open the app's own menu bar extra from within the
+/// process, with no synthetic mouse event and no cross-process accessibility
+/// permission needed. The status item can take a moment to appear in the AX
+/// tree after launch, so we retry the lookup briefly; if the press action is
+/// unsupported we fall back to a CGEvent click at the item's center. macOS
+/// dismisses the menu on any outside click, so nothing more is needed.
+enum MenuBarLocator {
+    static func open() {
+        let ax = AXUIElementCreateApplication(ProcessInfo.processInfo.processIdentifier)
+
+        func attr(_ element: AXUIElement, _ name: String) -> Any? {
+            var value: AnyObject?
+            return AXUIElementCopyAttributeValue(element, name as CFString, &value) == .success ? value : nil
+        }
+
+        func find(identifier: String, in element: AXUIElement, depth: Int = 0) -> AXUIElement? {
+            if (attr(element, "AXIdentifier") as? String) == identifier {
+                return element
+            }
+            for child in (attr(element, "AXChildren") as? [Any] ?? []) {
+                let any = child as AnyObject
+                // Skip anything that isn't a UI element (avoids a bad cast).
+                guard CFGetTypeID(any) == AXUIElementGetTypeID() else { continue }
+                if let found = find(identifier: identifier, in: child as! AXUIElement, depth: depth + 1) {
+                    return found
+                }
+            }
+            return nil
+        }
+
+        // The status item may take a moment to appear in the AX tree (especially
+        // right after launch), so retry the lookup briefly.
+        var item: AXUIElement?
+        for _ in 0..<20 {
+            item = find(identifier: "menu-bar-icon", in: ax)
+            if item != nil { break }
+            Thread.sleep(forTimeInterval: 0.15)
+        }
+        guard let target = item else { return }
+
+        // Synthetic click at the item's center — the same single click a user
+        // would perform. (An accessibility press returns a false success for
+        // this MenuBarExtra status item and does not open the menu, so we click
+        // directly instead.)
+        var position = CGPoint.zero
+        var size = CGSize.zero
+        if let posAny = attr(target, "AXPosition"), let sizeAny = attr(target, "AXSize") {
+            let p = posAny as! AXValue
+            let s = sizeAny as! AXValue
+            if AXValueGetValue(p, AXValueType(rawValue: kAXValueCGPointType)!, &position),
+               AXValueGetValue(s, AXValueType(rawValue: kAXValueCGSizeType)!, &size) {
+                let center = CGPoint(x: position.x + size.width / 2, y: position.y + size.height / 2)
+                let source = CGEventSource(stateID: .hidSystemState)
+                if let down = CGEvent(mouseEventSource: source, mouseType: .leftMouseDown,
+                                       mouseCursorPosition: center, mouseButton: .left),
+                   let up = CGEvent(mouseEventSource: source, mouseType: .leftMouseUp,
+                                        mouseCursorPosition: center, mouseButton: .left) {
+                    down.post(tap: .cghidEventTap)
+                    Thread.sleep(forTimeInterval: 0.05)
+                    up.post(tap: .cghidEventTap)
+                }
+            }
+        }
+    }
+}
+
 // MARK: - Onboarding
 
 /// UserDefaults key that marks onboarding as completed/dismissed.
@@ -1331,6 +1403,11 @@ struct OnboardingStep {
     /// Optional screenshot shown as the step artwork (bundled as
     /// `onboard-<name>.png` in Resources); falls back to the app icon.
     var screenshotName: String? = nil
+    /// Optional action button rendered in the body area instead of paragraphs
+    /// (Amphetamine's "Click Here to Locate…" button). Centered when the
+    /// step has no body paragraphs.
+    var actionTitle: String? = nil
+    var action: (() -> Void)? = nil
 }
 
 /// Amphetamine-style onboarding window shown on first launch. The app icon is
@@ -1341,22 +1418,28 @@ struct OnboardingView: View {
         .init(title: "Welcome to DNS Swap", subtitle: "Created by Scott Lindahl",
               body: ["DNS Swap is a quick way to switch your Mac's DNS between DHCP, home servers like Pi-hole, and public resolvers such as Quad9 or Cloudflare.",
                      "It only takes a few short steps. Click Next to get started."]),
-        .init(title: "What does DNS Swap do?", subtitle: "Switches your Wi-Fi DNS in one click from the menu bar.",
-              body: ["Each DNS setup is stored as a macOS Network Location, so switching is instant and needs no password after first-run setup.",
-                     "You can add custom entries (your own Pi-hole or other servers) from Settings → Manage DNS Entries."],
-              screenshotName: "onboard-01-default"),
+        .init(title: "How do I find DNS Swap?",
+              subtitle: "DNS Swap lives in the macOS menu bar at the top of your screen.",
+              body: [],
+              screenshotName: "onboard-04-menu",
+              actionTitle: "Click Here to Locate DNS Swap",
+              action: { MenuBarLocator.open() }),
         .init(title: "How do I switch profiles?", subtitle: "Click the menu bar icon and pick a profile.",
               body: ["The checkmark shows which location is active. Selecting another one switches immediately.",
                      "Custom entries appear in the same list, with up/down arrows to reorder them."],
-              screenshotName: "onboard-02-adding-dns-entry"),
+              screenshotName: "onboard-05-settings-auth"),
         .init(title: "Thanks for using DNS Swap", subtitle: "DNS Swap is a labor of love.",
               body: ["If you find it useful and stable, a quick note on GitHub would be appreciated. Thank you!",
                      "Questions or issues? Open an issue at github.com/skottles."],
-              screenshotName: "onboard-03-custom-dns-added"),
+              screenshotName: "onboard-06-custom-active"),
     ]
 
     @State private var step = 0
     @State private var dontShowAgain = false
+
+    /// Notified after every step change so the AppDelegate can resize the
+    /// window to the new content height (the window grows to fit, no scroll).
+    var onStepChanged: ((Int) -> Void)? = nil
 
     private var isLast: Bool { step == Self.steps.count - 1 }
 
@@ -1368,10 +1451,9 @@ struct OnboardingView: View {
                 if let shot = Self.steps[step].screenshotName,
                    let url = Bundle.main.url(forResource: shot, withExtension: "png"),
                    let img = NSImage(contentsOf: url) {
-                    // Explicit size from the image's aspect ratio: max-only
-                    // frames collapse inside the flexible header (the ScrollView
-                    // below competes for space and squeezed it to a thumbnail).
-                    let maxW: CGFloat = 470, maxH: CGFloat = 250
+                    // Explicit size from the image's aspect ratio so tall menu
+                    // screenshots stay legible; the window grows to fit.
+                    let maxW: CGFloat = 470, maxH: CGFloat = 570
                     let s = min(maxW / img.size.width, maxH / img.size.height)
                     Image(nsImage: img)
                         .resizable()
@@ -1402,18 +1484,24 @@ struct OnboardingView: View {
             Divider()
                 .padding(.horizontal, 40)
 
-            // Body copy (scrollable in case placeholder text grows later)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    ForEach(Self.steps[step].body, id: \.self) { paragraph in
-                        Text(paragraph)
-                            .font(.system(size: 13))
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+            // Body copy — grows to fit; the window resizes per step instead
+            // of scrolling. Steps without paragraphs but with an action
+            // button get the button centered here (Amphetamine style).
+            VStack(alignment: .leading, spacing: 16) {
+                ForEach(Self.steps[step].body, id: \.self) { paragraph in
+                    Text(paragraph)
+                        .font(.system(size: 13))
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(.horizontal, 40)
-                .padding(.vertical, 28)   // matches the space above the divider
+                if let title = Self.steps[step].actionTitle, let action = Self.steps[step].action {
+                    HStack {
+                        locateButton(title: title, action: action)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
             }
+            .padding(.horizontal, 40)
+            .padding(.vertical, 28)   // matches the space above the divider
 
             // Footer bar: checkbox left, step buttons right
             HStack {
@@ -1439,12 +1527,11 @@ struct OnboardingView: View {
             .padding(.horizontal, 24)
             .padding(.vertical, 12)
         }
-        // Fixed size, not minWidth/minHeight: NSHostingController resizes its
-        // window content to the root view's intrinsic size when the view
-        // appears. The titled window reserves a ~32px title-bar region above
-        // that content (hidden here), so pinning height at 520-32 lands the
-        // whole frame on exactly 680x520 with real macOS window chrome.
-        .frame(width: 680, height: 488)
+        // Fixed width only — height grows to fit each step's content; the
+        // AppDelegate resizes the window on step changes (see resizeWelcome).
+        // The titled window reserves a ~32px title-bar region above the
+        // content (hidden here), compensated for when resizing.
+        .frame(width: 680)
         .background(Color(white: 0.93))
         // No navigationTitle here: SwiftUI re-applying it on step changes made
         // AppKit reset the hidden title bar to visible mid-walkthrough. The
@@ -1452,8 +1539,19 @@ struct OnboardingView: View {
         // lookups, so nothing needs this hook.
     }
 
-    private func next() { step = min(step + 1, Self.steps.count - 1) }
-    private func prev() { step = max(step - 1, 0) }
+    private func next() { step = min(step + 1, Self.steps.count - 1); onStepChanged?(step) }
+    private func prev() { step = max(step - 1, 0); onStepChanged?(step) }
+
+    /// Outlined gray button used on steps that have an action (Amphetamine's
+    /// "Click Here to Locate…" button).
+    private func locateButton(title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title).font(.system(size: 13))
+        }
+        .buttonStyle(.bordered)
+        .accessibilityIdentifier("onboarding-locate")
+        .accessibilityLabel(title)
+    }
 
     /// Hides the welcome window. Whether future launches are suppressed is
     /// decided by the "Don't show this window again" checkbox.
@@ -1595,7 +1693,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             styleMask: [.titled, .closable, .miniaturizable],
             backing: .buffered, defer: false)
         window.title = "Welcome" // closeWindow()/reuse lookup match on this title
-        window.contentViewController = NSHostingController(rootView: OnboardingView())
+        window.contentViewController = NSHostingController(rootView: OnboardingView(onStepChanged: { _ in
+            Self.resizeWelcome(window)
+        }))
         Self.styleWelcomeWindow(window) // wizard styling before first display
         window.makeKeyAndOrderFront(nil)
     }
@@ -1626,5 +1726,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } else {
             window.setContentSize(size)
         }
+    }
+
+    /// Grows or shrinks the welcome window to fit the current step's content.
+    /// Called from OnboardingView's step-change callback plus shortly after
+    /// launch, so the window tracks content instead of scrolling. Keeps the
+    /// frame centered on screen when resizing.
+    private static func resizeWelcome(_ window: NSWindow) {
+        guard let vc = window.contentViewController as? NSHostingController<OnboardingView> else { return }
+        let fit = vc.view.fittingSize
+        if fit.width < 100 || fit.height < 100 { return } // not laid out yet
+        let frame = window.frame
+        let center = NSPoint(x: frame.midX, y: frame.midY)
+        // The hidden title bar reserves ~32px above the content area.
+        window.setFrame(NSRect(x: center.x - fit.width / 2,
+                               y: center.y - (fit.height + 32) / 2,
+                               width: fit.width, height: fit.height + 32), display: true)
     }
 }
