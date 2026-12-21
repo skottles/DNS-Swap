@@ -1410,6 +1410,16 @@ struct OnboardingStep {
     var action: (() -> Void)? = nil
 }
 
+/// Temporary onboarding sizing/centering debug logger. Remove once sizing is
+/// verified.
+/// Reports the onboarding content's laid-out height (fixed 680 width, height
+/// intrinsic) so the window can be resized to fit it reliably — NSHostingView
+/// does NOT re-measure for a changed frame, so fittingSize goes stale.
+struct OnboardHeightKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
+}
+
 /// Amphetamine-style onboarding window shown on first launch. The app icon is
 /// used as the artwork for every step; each step has its own button set:
 /// 1) Next · 2) Previous+Next · 3) Previous+Next · 4) Previous+End.
@@ -1529,8 +1539,8 @@ struct OnboardingView: View {
         }
         // Fixed width only — height grows to fit each step's content; the
         // AppDelegate resizes the window on step changes (see resizeWelcome).
-        // The titled window reserves a ~32px title-bar region above the
-        // content (hidden here), compensated for when resizing.
+        // The window's empty title bar is transparent and background-colored
+        // (see AppDelegate.styleWelcomeWindow), so it blends into this panel.
         .frame(width: 680)
         .background(Color(white: 0.93))
         // No navigationTitle here: SwiftUI re-applying it on step changes made
@@ -1686,8 +1696,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         // A real titled window gives macOS chrome (rounded corners + shadow);
-        // the title bar itself is hidden in styleWelcomeWindow and its ~32px
-        // region is compensated for by OnboardingView's pinned height.
+        // styleWelcomeWindow makes the empty title bar transparent and paints
+        // it the content background color, so the window reads as one seamless
+        // panel and the whole frame can be centered directly.
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 680, height: 520),
             styleMask: [.titled, .closable, .miniaturizable],
@@ -1698,20 +1709,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }))
         Self.styleWelcomeWindow(window) // wizard styling before first display
         window.makeKeyAndOrderFront(nil)
+        // Size the first step precisely once its content is laid out.
+        Self.resizeWelcome(window)
     }
 
-    /// Centers and sizes the welcome window like a system wizard: hides the
-    /// title bar's controls/text while keeping real window chrome, then
-    /// positions it. Called synchronously before first display.
+    /// Centers and sizes the welcome window like a system wizard: keeps real
+    /// window chrome (rounded corners + shadow) but makes the empty title bar
+    /// transparent and background-colored, then positions it. Called
+    /// synchronously before first display.
     private static func styleWelcomeWindow(_ window: NSWindow) {
         // Keep a real titled window (rounded corners + drop shadow) but hide
-        // the title bar's controls and text; hosting sizes content to fit the
-        // view, so with the view pinned at 520-32 the frame lands on exactly
-        // 680x520. The hidden bar reads as an empty gray strip up top, like
-        // the Amphetamine example.
+        // the title bar's controls and text. Make the bar transparent and paint
+        // it the window background color so the empty strip blends into the
+        // content: the window reads as one seamless rounded panel (Amphetamine
+        // style) and the whole frame — which is then exactly the visible window
+        // — can be centered directly.
         window.titleVisibility = .hidden
-        // Hide the traffic-light buttons too, so the bar reads as an empty
-        // gray strip like the Amphetamine example; End dismisses the wizard.
+        window.titlebarAppearsTransparent = true
+        window.backgroundColor = NSColor(white: 0.93, alpha: 1) // matches OnboardingView's background
+        // Hide the traffic-light buttons too, so the bar stays completely
+        // empty like the Amphetamine example; End dismisses the wizard.
         for button in [NSWindow.ButtonType.closeButton,
                         NSWindow.ButtonType.miniaturizeButton,
                         NSWindow.ButtonType.zoomButton] {
@@ -1733,14 +1750,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// launch, so the window tracks content instead of scrolling. Keeps the
     /// frame centered on screen when resizing.
     private static func resizeWelcome(_ window: NSWindow) {
-        guard let vc = window.contentViewController as? NSHostingController<OnboardingView> else { return }
-        let fit = vc.view.fittingSize
-        if fit.width < 100 || fit.height < 100 { return } // not laid out yet
-        let frame = window.frame
-        let center = NSPoint(x: frame.midX, y: frame.midY)
-        // The hidden title bar reserves ~32px above the content area.
-        window.setFrame(NSRect(x: center.x - fit.width / 2,
-                               y: center.y - (fit.height + 32) / 2,
-                               width: fit.width, height: fit.height + 32), display: true)
+        // NSHostingView does not re-measure synchronously after a state change,
+        // so read the content's fitted size only after the new step has been
+        // laid out (~0.12s). Reading earlier returns the previous step's size.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
+            guard let vc = window.contentViewController as? NSHostingController<OnboardingView> else { return }
+            let fit = vc.view.fittingSize
+            guard fit.width > 100, fit.height > 100 else { return } // not laid out yet
+            guard let screen = window.screen ?? NSScreen.main else { return }
+            let vf = screen.visibleFrame
+            // The hidden title bar occupies space ABOVE the content area. Size
+            // the content area to exactly fit this step (AppKit adds the title
+            // bar on top automatically), then center the CONTENT — not the whole
+            // frame — on the visible frame. Centering the whole frame instead
+            // leaves the title-bar strip pushing the visible content below the
+            // screen's vertical center, which reads as "off center" vertically.
+            let contentH = fit.height
+            // The hidden title bar occupies space ABOVE the content area. Read
+            // its real height from the window geometry (it is constant for this
+            // window style) instead of assuming a fixed value.
+            let titleBarH = max(0, window.frame.height
+                - window.contentRect(forFrameRect: window.frame).height)
+            // The title bar is transparent and painted the same color as the
+            // content background, so the whole frame IS the visible window:
+            // center the FRAME on the visible frame and the content lands on
+            // screen center as well.
+            let frameH = contentH + titleBarH
+            window.animator().setFrame(NSRect(
+                x: vf.midX - 680 / 2,
+                y: vf.midY - frameH / 2,
+                width: 680,
+                height: frameH), display: true)
+        }
     }
 }
