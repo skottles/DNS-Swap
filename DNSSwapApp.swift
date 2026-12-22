@@ -1130,16 +1130,25 @@ enum SidebarGlyphs {
 }
 
 struct MenuBarIconView: View {
+    @Environment(\.openWindow) private var openWindow
+
     var body: some View {
-        if let img = MenuBarIcons.image() {
-            Image(nsImage: img)
-                .accessibilityIdentifier("menu-bar-icon")
-                .accessibilityLabel("DNS Swap menu")
-        } else {
-            // Fallback if the PNG assets are missing from the bundle.
-            Image(systemName: "network")
-                .resizable()
-                .frame(width: 16, height: 16)
+        Group {
+            if let img = MenuBarIcons.image() {
+                Image(nsImage: img)
+                    .accessibilityIdentifier("menu-bar-icon")
+                    .accessibilityLabel("DNS Swap menu")
+            } else {
+                // Fallback if the PNG assets are missing from the bundle.
+                Image(systemName: "network")
+                    .resizable()
+                    .frame(width: 16, height: 16)
+            }
+        }
+        .onAppear {
+            // The label renders at startup, so this runs once per launch and
+            // gives the pop-up NSMenu a way to open the SwiftUI Settings window.
+            MenuBarLocator.openSettingsScene = { id in openWindow(id: id) }
         }
     }
 }
@@ -1316,24 +1325,32 @@ struct MenuContentView: View {
     }
 }
 
-/// Opens the DNS Swap menu bar dropdown. SwiftUI's MenuBarExtra status item
-/// exposes its position in the app's accessibility tree, but injected mouse
-/// events are ignored by the menu bar on current macOS builds (verified:
-/// neither the status item nor even the Apple menu respond to them), so we
-/// host the real menu content (MenuContentView) in a borderless window styled
-/// like a system dropdown — NSVisualEffectView with the .menu material — and
-/// position it right below the status item. Any click outside dismisses it,
-/// matching the real menu's behavior, and choosing a row also dismisses it.
+/// Opens the DNS Swap menu as a real native NSMenu positioned at the status
+/// item's icon. The menu bar ignores injected mouse clicks on current macOS
+/// builds (verified: not even the Apple menu responds), so we can't click the
+/// icon. Instead we use the same technique Amphetamine uses: pop up a real
+/// NSMenu at the icon's screen location via NSMenu's positioning API, anchored
+/// to a transparent, click-through "focus window" that is destroyed when the
+/// menu closes. The result is a genuine system menu — checkmarks, separators,
+/// and click-outside dismissal come from the OS itself.
 @MainActor
 enum MenuBarLocator {
     /// Shared menu state, assigned once at launch (see DNSSwapApp.init).
     static weak var state: NetworkState?
 
-    /// The currently open dropdown, so a second click can't stack panels.
-    private static weak var panel: NSWindow?
+    /// Bridge used to open the SwiftUI-owned Settings window from menu actions:
+    /// the menu is built outside any SwiftUI view, so it has no access to the
+    /// openWindow environment. Set from MenuBarIconView.onAppear (the label
+    /// renders at startup, so this runs once per launch).
+    static var openSettingsScene: ((String) -> Void)?
 
-    private static var globalMonitor: Any?
-    private static var localMonitor: Any?
+    /// The menu currently showing; held strongly until the menu closes.
+    private static var menu: NSMenu?
+
+    /// Transparent window the menu is anchored to; destroyed on menuDidClose.
+    private static var focusWindow: NSWindow?
+
+    // MARK: Accessibility helpers
 
     private static func attr(_ element: AXUIElement, _ name: String) -> Any? {
         var value: AnyObject?
@@ -1351,15 +1368,10 @@ enum MenuBarLocator {
         return nil
     }
 
-    static func open() {
-        guard let state = state else { return }
-        // Dismiss any already-open dropdown first.
-        closePanel()
-
-        // Anchor the dropdown under the status item's icon when we can find it;
-        // the icon may take a moment to appear in the accessibility tree.
+    /// Screen-space frame of the status item's icon (bottom-left origin), or
+    /// nil if the icon isn't in the accessibility tree yet.
+    private static func iconScreenFrame() -> NSRect? {
         let ax = AXUIElementCreateApplication(ProcessInfo.processInfo.processIdentifier)
-        var iconCenter: CGPoint?
         for _ in 0..<20 {
             if let target = find(identifier: "menu-bar-icon", in: ax),
                let posAny = attr(target, "AXPosition"), let sizeAny = attr(target, "AXSize") {
@@ -1367,92 +1379,172 @@ enum MenuBarLocator {
                 let p = posAny as! AXValue, s = sizeAny as! AXValue
                 if AXValueGetValue(p, AXValueType(rawValue: kAXValueCGPointType)!, &pos),
                    AXValueGetValue(s, AXValueType(rawValue: kAXValueCGSizeType)!, &size) {
-                    iconCenter = CGPoint(x: pos.x + size.width / 2, y: pos.y + size.height / 2)
-                    break
+                    return NSRect(x: pos.x, y: pos.y, width: size.width, height: size.height)
                 }
             }
             Thread.sleep(forTimeInterval: 0.1)
         }
-
-        show(state: state, iconCenter: iconCenter)
+        return nil
     }
 
-    private static func show(state: NetworkState, iconCenter: CGPoint?) {
+    static func open() {
+        guard let state = state else { return }
+        // If a previous menu is still anchored (its close event never fired
+        // on one observed macOS run), tear the old anchor down instead of
+        // stacking a second one — and never block opening because of it.
+        if focusWindow != nil { cleanup() }
+        let frame = iconScreenFrame()
+            ?? (NSScreen.main.map { NSRect(x: $0.frame.maxX - 116, y: $0.frame.height - 24,
+                                           width: 16, height: 16) } ?? .zero)
+        popUpMenu(state: state, iconRect: frame)
+    }
+
+    // MARK: Menu construction
+
+    /// Builds the real NSMenu from the same MenuRow data the SwiftUI menu uses,
+    /// so profile order and actions have a single source of truth.
+    private static func buildMenu(state: NetworkState) -> NSMenu {
+        state.refresh() // keep the checkmark/status current, like the real menu
+        let menu = NSMenu()
+        menu.delegate = MenuDelegate.shared
+
+        func header(_ title: String) {
+            let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+            item.isEnabled = false
+            menu.addItem(item)
+        }
+
+        func profileRow(_ row: MenuRow) {
+            let item = NSMenuItem(title: row.name,
+                                  action: #selector(MenuDelegate.itemClicked(_:)),
+                                  keyEquivalent: "")
+            item.target = MenuDelegate.shared
+            item.identifier = NSUserInterfaceItemIdentifier("profile:" + row.locationName)
+            if state.currentLocation == row.locationName { item.state = .on }
+            menu.addItem(item)
+        }
+
+        func action(_ title: String, identifier: String, key: String = "") {
+            let item = NSMenuItem(title: title,
+                                  action: #selector(MenuDelegate.itemClicked(_:)),
+                                  keyEquivalent: key)
+            item.target = MenuDelegate.shared
+            item.identifier = NSUserInterfaceItemIdentifier(identifier)
+            menu.addItem(item)
+        }
+
+        // Built-in profiles.
+        header("Built-in")
+        for row in state.builtInMenuRows { profileRow(row) }
+
+        // Custom profiles plus the Add entry (always at the bottom of the list).
+        menu.addItem(NSMenuItem.separator())
+        header("Custom")
+        for row in state.customMenuRows { profileRow(row) }
+        action("Add Custom DNS…", identifier: "addCustom")
+
+        // App-level actions.
+        menu.addItem(NSMenuItem.separator())
+        action("Settings…", identifier: "settings", key: ",")
+        action("Open macOS Network Settings…", identifier: "network")
+        action("Clear DNS Cache", identifier: "clearCache")
+        action("Check for Updates…", identifier: "updates")
+
+        menu.addItem(NSMenuItem.separator())
+        action("Refresh", identifier: "refresh")
+        action("Quit", identifier: "quit", key: "q")
+        return menu
+    }
+
+    // MARK: Pop-up
+
+    private static func popUpMenu(state: NetworkState, iconRect: NSRect) {
         guard let screen = NSScreen.main else { return }
-        let width: CGFloat = 300
+        let menu = buildMenu(state: state)
+        let window = makeFocusWindow(on: screen)
 
-        // The real menu's content, hosted outside MenuBarExtra.
-        let host = NSHostingController(rootView: MenuContentView(state: state))
-        host.view.translatesAutoresizingMaskIntoConstraints = false
-        host.view.widthAnchor.constraint(equalToConstant: width - 20).isActive = true
+        // Anchor the menu just below the icon itself. The icon sits inside the
+        // menu bar, so its bottom edge is a good stand-in for the menu bar's
+        // bottom edge (visibleFrame.maxY would also subtract the Dock height).
+        // popUp places the menu's top-left corner at the given point, which
+        // the OS converts into the window's non-flipped coordinate space.
+        let menuWidth: CGFloat = 280
+        let x = min(max(screen.visibleFrame.minX + 8, iconRect.midX - menuWidth / 2),
+                    screen.visibleFrame.maxX - menuWidth - 8)
+        let y = iconRect.minY - 1
+        // Ignore popUp's return value: on one macOS run it returned NO even
+        // though the menu displayed, so treat it as informational and anchor
+        // the menu regardless. The anchor window is torn down on menuDidClose
+        // (and on the next open, defensively).
+        menu.popUp(positioning: nil,
+                   at: CGPoint(x: x - screen.frame.minX,
+                              y: y - screen.frame.minY),
+                   in: window.contentView)
 
-        let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: width, height: 200),
-            styleMask: [.borderless],
-            backing: .buffered, defer: false)
+        // Hold the menu strongly until it closes (menuDidClose).
+        self.menu = menu
+        focusWindow = window
+    }
+
+    /// Transparent, hit-test-free window covering the screen so the menu can be
+    /// anchored at an arbitrary screen position without touching any real UI.
+    private static func makeFocusWindow(on screen: NSScreen) -> NSWindow {
+        let window = NSWindow(contentRect: screen.frame,
+                              styleMask: .borderless,
+                              backing: .buffered, defer: false)
         window.isOpaque = false
         window.backgroundColor = .clear
-        window.hasShadow = true
+        window.hasShadow = false
         window.level = .popUpMenu
-
-        // System-dropdown material.
-        let effect = NSVisualEffectView(frame: NSRect(x: 0, y: 0, width: width, height: 200))
-        effect.material = .menu
-        effect.blendingMode = .behindWindow
-        effect.state = .active
-        effect.autoresizingMask = [.width, .height]
-        window.contentView = effect
-        effect.addSubview(host.view)
-        NSLayoutConstraint.activate([
-            host.view.leadingAnchor.constraint(equalTo: effect.leadingAnchor, constant: 10),
-            host.view.trailingAnchor.constraint(equalTo: effect.trailingAnchor, constant: -10),
-            host.view.topAnchor.constraint(equalTo: effect.topAnchor, constant: 10),
-            host.view.bottomAnchor.constraint(equalTo: effect.bottomAnchor, constant: -10),
-        ])
-
-        // Bottom-anchored just below the menu bar; centered under the icon
-        // (or right-aligned as a fallback if the icon isn't in the AX tree).
-        let menuBarH = screen.frame.maxY - screen.visibleFrame.maxY
-        let iconX = iconCenter?.x ?? (screen.frame.maxX - 100)
-        let x = min(max(screen.visibleFrame.minX + 8, iconX - width / 2),
-                    screen.visibleFrame.maxX - width - 8)
-        let y0 = screen.frame.height - menuBarH - 6
-        window.setFrameOrigin(NSPoint(x: x, y: y0))
-
-        panel = window
-        state.refresh() // keep the status line current, like the real menu
-        window.makeKeyAndOrderFront(nil)
-
-        // NSHostingView doesn't measure synchronously; resize once its content
-        // has laid out, keeping the dropdown anchored below the menu bar.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.06) {
-            guard let p = panel else { return }
-            let h = max(host.view.fittingSize.height, 100)
-            p.setContentSize(NSSize(width: width, height: h))
-            p.setFrameOrigin(NSPoint(x: x, y: y0 - h))
-        }
-
-        // Dismiss on any click outside, like a real dropdown...
-        globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { _ in
-            MenuBarLocator.closePanel()
-        }
-        // ...and on clicks inside too (e.g. choosing a profile), letting the
-        // row's action fire first.
-        localMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown]) { event in
-            if event.window === window {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
-                    MenuBarLocator.closePanel()
-                }
-            }
-            return event
-        }
+        window.ignoresMouseEvents = true // clicks pass through to real UI
+        window.orderFront(nil)
+        return window
     }
 
-    private static func closePanel() {
-        if let m = localMonitor { NSEvent.removeMonitor(m); localMonitor = nil }
-        if let m = globalMonitor { NSEvent.removeMonitor(m); globalMonitor = nil }
-        panel?.orderOut(nil)
-        panel = nil
+    /// Called from the menu delegate once the menu has closed; removes the
+    /// anchor window so clicks pass through normally again.
+    fileprivate static func cleanup() {
+        focusWindow?.orderOut(nil)
+        focusWindow = nil
+        menu = nil
+    }
+}
+
+/// Single delegate so menu items can dispatch through one @objc entry point
+/// and so we know when to tear down the focus window.
+@MainActor
+private final class MenuDelegate: NSObject, NSMenuDelegate {
+    static let shared = MenuDelegate()
+
+    func menuDidClose(_ menu: NSMenu) {
+        MenuBarLocator.cleanup()
+    }
+
+    @objc func itemClicked(_ sender: NSMenuItem) {
+        guard let state = MenuBarLocator.state else { return }
+        let raw = sender.identifier?.rawValue ?? ""
+        switch raw {
+        case let p where p.hasPrefix("profile:"):
+            state.select(location: String(p.dropFirst("profile:".count)))
+        case "addCustom":
+            state.openSettings(initialSection: .manage) { id in
+                MenuBarLocator.openSettingsScene?(id)
+            }
+        case "settings":
+            state.openSettings { id in MenuBarLocator.openSettingsScene?(id) }
+        case "network":
+            state.openNetworkSettings()
+        case "clearCache":
+            state.clearDNSCache()
+        case "updates":
+            UpdateManager.shared.checkForUpdates()
+        case "refresh":
+            state.refresh()
+        case "quit":
+            NSApplication.shared.terminate(nil)
+        default:
+            break
+        }
     }
 }
 
