@@ -1465,20 +1465,26 @@ enum MenuBarLocator {
         let menu = buildMenu(state: state)
         let window = makeFocusWindow(on: screen)
 
-        // Empirically, popUp's `at:` behaves as a top-left-origin point here;
-        // iconRect is already top-left origin (AX's menu bar convention), so
-        // pass it through and put the menu's top edge just below the icon.
+        // iconRect comes from AX, which reports menu bar elements with a
+        // top-left origin (y measured DOWN from the top of the screen).
+        // NSView / popUp coordinates are bottom-left origin (y measured UP from
+        // the bottom). Convert the icon's position so the menu's top-left lands
+        // just below the icon, regardless of which screen the icon is on.
         let menuWidth: CGFloat = 280
-        let x = min(max(screen.visibleFrame.minX + 8, iconRect.midX - menuWidth / 2),
-                    screen.visibleFrame.maxX - menuWidth - 8)
-        let y = iconRect.maxY + 2
+        // Horizontal: center the menu under the icon, clamped to the screen.
+        let x = min(max(screen.frame.minX + 8, iconRect.midX - menuWidth / 2),
+                    screen.frame.maxX - menuWidth - 8)
+        // Vertical: icon's bottom edge in bottom-left origin, minus a 2pt gap.
+        let iconBottomBL = screen.frame.maxY - (iconRect.minY + iconRect.height)
+        let y = iconBottomBL - 2
         // Ignore popUp's return value: on one macOS run it returned NO even
         // though the menu displayed, so treat it as informational and anchor
         // the menu regardless. The anchor window is torn down on menuDidClose
         // (and on the next open, defensively).
+        // The window covers screen.frame, so its view origin is the screen's
+        // bottom-left; convert screen coords to view coords.
         menu.popUp(positioning: nil,
-                   at: CGPoint(x: x - screen.frame.minX,
-                              y: y - screen.frame.minY),
+                   at: CGPoint(x: x - screen.frame.minX, y: y),
                    in: window.contentView)
 
         // Hold the menu strongly until it closes (menuDidClose).
