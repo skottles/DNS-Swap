@@ -1461,10 +1461,11 @@ struct OnboardingView: View {
                 if let shot = Self.steps[step].screenshotName,
                    let url = Bundle.main.url(forResource: shot, withExtension: "png"),
                    let img = NSImage(contentsOf: url) {
-                    // Explicit size from the image's aspect ratio so tall menu
-                    // screenshots stay legible; the window grows to fit.
+                    // Fit inside the content area, but never upscale: images
+                    // smaller than the bounds render at their natural (100%)
+                    // size, the same way Preview shows them.
                     let maxW: CGFloat = 470, maxH: CGFloat = 570
-                    let s = min(maxW / img.size.width, maxH / img.size.height)
+                    let s = min(maxW / img.size.width, maxH / img.size.height, 1.0)
                     Image(nsImage: img)
                         .resizable()
                         .aspectRatio(contentMode: .fit)
