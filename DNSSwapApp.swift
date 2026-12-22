@@ -1567,11 +1567,6 @@ struct OnboardingStep {
     /// Optional screenshot shown as the step artwork (bundled as
     /// `onboard-<name>.png` in Resources); falls back to the app icon.
     var screenshotName: String? = nil
-    /// Optional action button rendered in the body area instead of paragraphs
-    /// (Amphetamine's "Click Here to Locate…" button). Centered when the
-    /// step has no body paragraphs.
-    var actionTitle: String? = nil
-    var action: (() -> Void)? = nil
 }
 
 /// Temporary onboarding sizing/centering debug logger. Remove once sizing is
@@ -1595,9 +1590,7 @@ struct OnboardingView: View {
         .init(title: "How do I find DNS Swap?",
               subtitle: "DNS Swap lives in the macOS menu bar at the top of your screen.",
               body: [],
-              screenshotName: "onboard-04-menu",
-              actionTitle: "Click Here to Locate DNS Swap",
-              action: { MenuBarLocator.open() }),
+              screenshotName: "onboard-04-menu"),
         .init(title: "How do I switch profiles?", subtitle: "Click the menu bar icon and pick a profile.",
               body: ["The checkmark shows which location is active. Selecting another one switches immediately.",
                      "Custom entries appear in the same list, with up/down arrows to reorder them."],
@@ -1668,12 +1661,6 @@ struct OnboardingView: View {
                         .font(.system(size: 13))
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                if let title = Self.steps[step].actionTitle, let action = Self.steps[step].action {
-                    HStack {
-                        locateButton(title: title, action: action)
-                    }
-                    .frame(maxWidth: .infinity)
-                }
             }
             .padding(.horizontal, 40)
             .padding(.vertical, 28)   // matches the space above the divider
@@ -1717,16 +1704,6 @@ struct OnboardingView: View {
     private func next() { step = min(step + 1, Self.steps.count - 1); onStepChanged?(step) }
     private func prev() { step = max(step - 1, 0); onStepChanged?(step) }
 
-    /// Outlined gray button used on steps that have an action (Amphetamine's
-    /// "Click Here to Locate…" button).
-    private func locateButton(title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title).font(.system(size: 13))
-        }
-        .buttonStyle(.bordered)
-        .accessibilityIdentifier("onboarding-locate")
-        .accessibilityLabel(title)
-    }
 
     /// Hides the welcome window. Whether future launches are suppressed is
     /// decided by the "Don't show this window again" checkbox.
