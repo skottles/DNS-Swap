@@ -1368,8 +1368,10 @@ enum MenuBarLocator {
         return nil
     }
 
-    /// Screen-space frame of the status item's icon (bottom-left origin), or
-    /// nil if the icon isn't in the accessibility tree yet.
+    /// Screen-space frame of the status item's icon, or nil if the icon isn't
+    /// in the accessibility tree yet. NOTE: AX reports menu bar elements with a
+    /// top-left origin (the icon's y is ~7.5, measured from the top), which is
+    /// the opposite of the bottom-left origin NSWindow/popUp expects.
     private static func iconScreenFrame() -> NSRect? {
         let ax = AXUIElementCreateApplication(ProcessInfo.processInfo.processIdentifier)
         for _ in 0..<20 {
@@ -1394,7 +1396,7 @@ enum MenuBarLocator {
         // stacking a second one — and never block opening because of it.
         if focusWindow != nil { cleanup() }
         let frame = iconScreenFrame()
-            ?? (NSScreen.main.map { NSRect(x: $0.frame.maxX - 116, y: $0.frame.height - 24,
+            ?? (NSScreen.main.map { NSRect(x: $0.frame.maxX - 116, y: 8,
                                            width: 16, height: 16) } ?? .zero)
         popUpMenu(state: state, iconRect: frame)
     }
@@ -1463,15 +1465,13 @@ enum MenuBarLocator {
         let menu = buildMenu(state: state)
         let window = makeFocusWindow(on: screen)
 
-        // Anchor the menu just below the icon itself. The icon sits inside the
-        // menu bar, so its bottom edge is a good stand-in for the menu bar's
-        // bottom edge (visibleFrame.maxY would also subtract the Dock height).
-        // popUp places the menu's top-left corner at the given point, which
-        // the OS converts into the window's non-flipped coordinate space.
+        // Empirically, popUp's `at:` behaves as a top-left-origin point here;
+        // iconRect is already top-left origin (AX's menu bar convention), so
+        // pass it through and put the menu's top edge just below the icon.
         let menuWidth: CGFloat = 280
         let x = min(max(screen.visibleFrame.minX + 8, iconRect.midX - menuWidth / 2),
                     screen.visibleFrame.maxX - menuWidth - 8)
-        let y = iconRect.minY - 1
+        let y = iconRect.maxY + 2
         // Ignore popUp's return value: on one macOS run it returned NO even
         // though the menu displayed, so treat it as informational and anchor
         // the menu regardless. The anchor window is torn down on menuDidClose
