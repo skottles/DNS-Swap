@@ -1316,74 +1316,143 @@ struct MenuContentView: View {
     }
 }
 
-/// Opens the DNS Swap menu bar dropdown programmatically — the action behind
-/// the onboarding window's "Click Here to Locate DNS Swap" button. SwiftUI's
-/// MenuBarExtra status item is exposed in the app's own accessibility tree as
-/// a second `AXMenuBar` whose `AXMenuBarItem` carries the `menu-bar-icon`
-/// identifier (verified empirically). We perform a real accessibility press on
-/// it — the reliable way to open the app's own menu bar extra from within the
-/// process, with no synthetic mouse event and no cross-process accessibility
-/// permission needed. The status item can take a moment to appear in the AX
-/// tree after launch, so we retry the lookup briefly; if the press action is
-/// unsupported we fall back to a CGEvent click at the item's center. macOS
-/// dismisses the menu on any outside click, so nothing more is needed.
+/// Opens the DNS Swap menu bar dropdown. SwiftUI's MenuBarExtra status item
+/// exposes its position in the app's accessibility tree, but injected mouse
+/// events are ignored by the menu bar on current macOS builds (verified:
+/// neither the status item nor even the Apple menu respond to them), so we
+/// host the real menu content (MenuContentView) in a borderless window styled
+/// like a system dropdown — NSVisualEffectView with the .menu material — and
+/// position it right below the status item. Any click outside dismisses it,
+/// matching the real menu's behavior, and choosing a row also dismisses it.
+@MainActor
 enum MenuBarLocator {
+    /// Shared menu state, assigned once at launch (see DNSSwapApp.init).
+    static weak var state: NetworkState?
+
+    /// The currently open dropdown, so a second click can't stack panels.
+    private static weak var panel: NSWindow?
+
+    private static var globalMonitor: Any?
+    private static var localMonitor: Any?
+
+    private static func attr(_ element: AXUIElement, _ name: String) -> Any? {
+        var value: AnyObject?
+        return AXUIElementCopyAttributeValue(element, name as CFString, &value) == .success ? value : nil
+    }
+
+    private static func find(identifier: String, in element: AXUIElement) -> AXUIElement? {
+        if (attr(element, "AXIdentifier") as? String) == identifier { return element }
+        for child in (attr(element, "AXChildren") as? [Any] ?? []) {
+            let any = child as AnyObject
+            // Skip anything that isn't a UI element (avoids a bad cast).
+            guard CFGetTypeID(any) == AXUIElementGetTypeID() else { continue }
+            if let found = find(identifier: identifier, in: child as! AXUIElement) { return found }
+        }
+        return nil
+    }
+
     static func open() {
+        guard let state = state else { return }
+        // Dismiss any already-open dropdown first.
+        closePanel()
+
+        // Anchor the dropdown under the status item's icon when we can find it;
+        // the icon may take a moment to appear in the accessibility tree.
         let ax = AXUIElementCreateApplication(ProcessInfo.processInfo.processIdentifier)
-
-        func attr(_ element: AXUIElement, _ name: String) -> Any? {
-            var value: AnyObject?
-            return AXUIElementCopyAttributeValue(element, name as CFString, &value) == .success ? value : nil
-        }
-
-        func find(identifier: String, in element: AXUIElement, depth: Int = 0) -> AXUIElement? {
-            if (attr(element, "AXIdentifier") as? String) == identifier {
-                return element
-            }
-            for child in (attr(element, "AXChildren") as? [Any] ?? []) {
-                let any = child as AnyObject
-                // Skip anything that isn't a UI element (avoids a bad cast).
-                guard CFGetTypeID(any) == AXUIElementGetTypeID() else { continue }
-                if let found = find(identifier: identifier, in: child as! AXUIElement, depth: depth + 1) {
-                    return found
-                }
-            }
-            return nil
-        }
-
-        // The status item may take a moment to appear in the AX tree (especially
-        // right after launch), so retry the lookup briefly.
-        var item: AXUIElement?
+        var iconCenter: CGPoint?
         for _ in 0..<20 {
-            item = find(identifier: "menu-bar-icon", in: ax)
-            if item != nil { break }
-            Thread.sleep(forTimeInterval: 0.15)
-        }
-        guard let target = item else { return }
-
-        // Synthetic click at the item's center — the same single click a user
-        // would perform. (An accessibility press returns a false success for
-        // this MenuBarExtra status item and does not open the menu, so we click
-        // directly instead.)
-        var position = CGPoint.zero
-        var size = CGSize.zero
-        if let posAny = attr(target, "AXPosition"), let sizeAny = attr(target, "AXSize") {
-            let p = posAny as! AXValue
-            let s = sizeAny as! AXValue
-            if AXValueGetValue(p, AXValueType(rawValue: kAXValueCGPointType)!, &position),
-               AXValueGetValue(s, AXValueType(rawValue: kAXValueCGSizeType)!, &size) {
-                let center = CGPoint(x: position.x + size.width / 2, y: position.y + size.height / 2)
-                let source = CGEventSource(stateID: .hidSystemState)
-                if let down = CGEvent(mouseEventSource: source, mouseType: .leftMouseDown,
-                                       mouseCursorPosition: center, mouseButton: .left),
-                   let up = CGEvent(mouseEventSource: source, mouseType: .leftMouseUp,
-                                        mouseCursorPosition: center, mouseButton: .left) {
-                    down.post(tap: .cghidEventTap)
-                    Thread.sleep(forTimeInterval: 0.05)
-                    up.post(tap: .cghidEventTap)
+            if let target = find(identifier: "menu-bar-icon", in: ax),
+               let posAny = attr(target, "AXPosition"), let sizeAny = attr(target, "AXSize") {
+                var pos = CGPoint.zero, size = CGSize.zero
+                let p = posAny as! AXValue, s = sizeAny as! AXValue
+                if AXValueGetValue(p, AXValueType(rawValue: kAXValueCGPointType)!, &pos),
+                   AXValueGetValue(s, AXValueType(rawValue: kAXValueCGSizeType)!, &size) {
+                    iconCenter = CGPoint(x: pos.x + size.width / 2, y: pos.y + size.height / 2)
+                    break
                 }
             }
+            Thread.sleep(forTimeInterval: 0.1)
         }
+
+        show(state: state, iconCenter: iconCenter)
+    }
+
+    private static func show(state: NetworkState, iconCenter: CGPoint?) {
+        guard let screen = NSScreen.main else { return }
+        let width: CGFloat = 300
+
+        // The real menu's content, hosted outside MenuBarExtra.
+        let host = NSHostingController(rootView: MenuContentView(state: state))
+        host.view.translatesAutoresizingMaskIntoConstraints = false
+        host.view.widthAnchor.constraint(equalToConstant: width - 20).isActive = true
+
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: width, height: 200),
+            styleMask: [.borderless],
+            backing: .buffered, defer: false)
+        window.isOpaque = false
+        window.backgroundColor = .clear
+        window.hasShadow = true
+        window.level = .popUpMenu
+
+        // System-dropdown material.
+        let effect = NSVisualEffectView(frame: NSRect(x: 0, y: 0, width: width, height: 200))
+        effect.material = .menu
+        effect.blendingMode = .behindWindow
+        effect.state = .active
+        effect.autoresizingMask = [.width, .height]
+        window.contentView = effect
+        effect.addSubview(host.view)
+        NSLayoutConstraint.activate([
+            host.view.leadingAnchor.constraint(equalTo: effect.leadingAnchor, constant: 10),
+            host.view.trailingAnchor.constraint(equalTo: effect.trailingAnchor, constant: -10),
+            host.view.topAnchor.constraint(equalTo: effect.topAnchor, constant: 10),
+            host.view.bottomAnchor.constraint(equalTo: effect.bottomAnchor, constant: -10),
+        ])
+
+        // Bottom-anchored just below the menu bar; centered under the icon
+        // (or right-aligned as a fallback if the icon isn't in the AX tree).
+        let menuBarH = screen.frame.maxY - screen.visibleFrame.maxY
+        let iconX = iconCenter?.x ?? (screen.frame.maxX - 100)
+        let x = min(max(screen.visibleFrame.minX + 8, iconX - width / 2),
+                    screen.visibleFrame.maxX - width - 8)
+        let y0 = screen.frame.height - menuBarH - 6
+        window.setFrameOrigin(NSPoint(x: x, y: y0))
+
+        panel = window
+        state.refresh() // keep the status line current, like the real menu
+        window.makeKeyAndOrderFront(nil)
+
+        // NSHostingView doesn't measure synchronously; resize once its content
+        // has laid out, keeping the dropdown anchored below the menu bar.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.06) {
+            guard let p = panel else { return }
+            let h = max(host.view.fittingSize.height, 100)
+            p.setContentSize(NSSize(width: width, height: h))
+            p.setFrameOrigin(NSPoint(x: x, y: y0 - h))
+        }
+
+        // Dismiss on any click outside, like a real dropdown...
+        globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { _ in
+            MenuBarLocator.closePanel()
+        }
+        // ...and on clicks inside too (e.g. choosing a profile), letting the
+        // row's action fire first.
+        localMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown]) { event in
+            if event.window === window {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+                    MenuBarLocator.closePanel()
+                }
+            }
+            return event
+        }
+    }
+
+    private static func closePanel() {
+        if let m = localMonitor { NSEvent.removeMonitor(m); localMonitor = nil }
+        if let m = globalMonitor { NSEvent.removeMonitor(m); globalMonitor = nil }
+        panel?.orderOut(nil)
+        panel = nil
     }
 }
 
@@ -1612,6 +1681,7 @@ struct DNSSwapApp: App {
             Self.printStatusCLI()
             exit(0)
         }
+        MenuBarLocator.state = manager
         let stateToStart = manager
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 500_000_000)
