@@ -1247,7 +1247,7 @@ struct MenuContentView: View {
                 .accessibilityLabel(row.name)
             }
             Button(action: {
-                state.openSettings(initialSection: .manage) { id in openWindow(id: id) }
+                state.openSettings(initialSection: .manage) { id in MenuBarLocator.openSettingsScene?(id) }
             }) {
                 Label {
                     Text("Add Custom DNS…")
@@ -1263,7 +1263,7 @@ struct MenuContentView: View {
 
             // One grouped section for app-level actions (no dividers between them).
             Button(action: {
-                state.openSettings { id in openWindow(id: id) }
+                state.openSettings { id in MenuBarLocator.openSettingsScene?(id) }
             }) {
                 Label {
                     Text("Settings…")
@@ -1344,11 +1344,16 @@ enum MenuBarLocator {
     /// renders at startup, so this runs once per launch).
     static var openSettingsScene: ((String) -> Void)?
 
-    /// The menu currently showing; held strongly until the menu closes.
-    private static var menu: NSMenu?
+    /// The hosted menu window currently showing; nil when the menu is closed.
+    private static var hostWindow: NSWindow?
 
-    /// Transparent window the menu is anchored to; destroyed on menuDidClose.
-    private static var focusWindow: NSWindow?
+    /// Event monitors / observers that dismiss the hosted menu.
+    private static var dismissMonitors: [Any] = []
+    private static var dismissObservers: [NSObjectProtocol] = []
+
+    /// When the hosted menu was opened; clicks in the same event-loop tick are
+    /// ignored so opening via the locate button doesn't instantly close it.
+    private static var openedAt = Date()
 
     // MARK: Accessibility helpers
 
@@ -1394,163 +1399,155 @@ enum MenuBarLocator {
         // If a previous menu is still anchored (its close event never fired
         // on one observed macOS run), tear the old anchor down instead of
         // stacking a second one — and never block opening because of it.
-        if focusWindow != nil { cleanup() }
+        if hostWindow != nil { cleanup() }
         let frame = iconScreenFrame()
             ?? (NSScreen.main.map { NSRect(x: $0.frame.maxX - 116, y: 8,
                                            width: 16, height: 16) } ?? .zero)
-        popUpMenu(state: state, iconRect: frame)
+        showHostedMenu(state: state, iconRect: frame)
     }
 
-    // MARK: Menu construction
+    // MARK: Hosted menu (reuses the SwiftUI menu the icon click shows)
 
-    /// Builds the real NSMenu from the same MenuRow data the SwiftUI menu uses,
-    /// so profile order and actions have a single source of truth.
-    private static func buildMenu(state: NetworkState) -> NSMenu {
-        state.refresh() // keep the checkmark/status current, like the real menu
-        let menu = NSMenu()
-        menu.delegate = MenuDelegate.shared
-
-        func header(_ title: String) {
-            let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
-            item.isEnabled = false
-            menu.addItem(item)
-        }
-
-        func profileRow(_ row: MenuRow) {
-            let item = NSMenuItem(title: row.name,
-                                  action: #selector(MenuDelegate.itemClicked(_:)),
-                                  keyEquivalent: "")
-            item.target = MenuDelegate.shared
-            item.identifier = NSUserInterfaceItemIdentifier("profile:" + row.locationName)
-            if state.currentLocation == row.locationName { item.state = .on }
-            menu.addItem(item)
-        }
-
-        func action(_ title: String, identifier: String, key: String = "") {
-            let item = NSMenuItem(title: title,
-                                  action: #selector(MenuDelegate.itemClicked(_:)),
-                                  keyEquivalent: key)
-            item.target = MenuDelegate.shared
-            item.identifier = NSUserInterfaceItemIdentifier(identifier)
-            menu.addItem(item)
-        }
-
-        // Built-in profiles.
-        header("Built-in")
-        for row in state.builtInMenuRows { profileRow(row) }
-
-        // Custom profiles plus the Add entry (always at the bottom of the list).
-        menu.addItem(NSMenuItem.separator())
-        header("Custom")
-        for row in state.customMenuRows { profileRow(row) }
-        action("Add Custom DNS…", identifier: "addCustom")
-
-        // App-level actions.
-        menu.addItem(NSMenuItem.separator())
-        action("Settings…", identifier: "settings", key: ",")
-        action("Open macOS Network Settings…", identifier: "network")
-        action("Clear DNS Cache", identifier: "clearCache")
-        action("Check for Updates…", identifier: "updates")
-
-        menu.addItem(NSMenuItem.separator())
-        action("Refresh", identifier: "refresh")
-        action("Quit", identifier: "quit", key: "q")
-        return menu
-    }
-
-    // MARK: Pop-up
-
-    private static func popUpMenu(state: NetworkState, iconRect: NSRect) {
+    /// Shows the same SwiftUI `MenuContentView` the menu bar icon click shows,
+    /// hosted in a menu-styled window anchored below the icon. Reusing the real
+    /// SwiftUI content (instead of a native NSMenu) keeps the look identical:
+    /// dark menu material, custom icons, and the "Active: …" status header.
+    private static func showHostedMenu(state: NetworkState, iconRect: NSRect) {
         guard let screen = NSScreen.main else { return }
-        let menu = buildMenu(state: state)
-        let window = makeFocusWindow(on: screen)
+        state.refresh() // keep the status header current, like the real menu
 
-        // iconRect comes from AX, which reports menu bar elements with a
-        // top-left origin (y measured DOWN from the top of the screen).
-        // NSView / popUp coordinates are bottom-left origin (y measured UP from
-        // the bottom). Convert the icon's position so the menu's top-left lands
-        // just below the icon, regardless of which screen the icon is on.
-        let menuWidth: CGFloat = 280
-        // Horizontal: center the menu under the icon, clamped to the screen.
-        let x = min(max(screen.frame.minX + 8, iconRect.midX - menuWidth / 2),
-                    screen.frame.maxX - menuWidth - 8)
-        // Vertical: icon's bottom edge in bottom-left origin, minus a 2pt gap.
+        let contentWidth: CGFloat = 240
+        let window = makeHostWindow(on: screen)
+
+        // Rounded, shadowed, menu-material panel.
+        let shadowView = MenuShadowView()
+        let panel = MenuPanel()
+        shadowView.addSubview(panel)
+
+        // The real SwiftUI menu content, hosted outside any SwiftUI scene.
+        let host = NSHostingView(rootView: MenuContentView(state: state))
+        panel.effect.addSubview(host)
+
+        let contentHeight = measureHostHeight(host: host, width: contentWidth - 24)
+        let panelHeight = contentHeight + 20 // 10pt top + 10pt bottom padding
+        let shadowMargin: CGFloat = 10
+
+        window.contentView = shadowView
+        window.setContentSize(NSSize(width: contentWidth + shadowMargin * 2,
+                                     height: panelHeight + shadowMargin * 2))
+        shadowView.configure(withPanel: panel,
+                             panelSize: NSSize(width: contentWidth, height: panelHeight),
+                             margin: shadowMargin)
+        host.frame = NSRect(x: 12, y: 10, width: contentWidth - 24, height: contentHeight)
+
+        // Anchor the panel just below the icon, clamped to the screen.
+        let x = min(max(screen.frame.minX + 8, iconRect.midX - contentWidth / 2),
+                    screen.frame.maxX - contentWidth - 8)
         let iconBottomBL = screen.frame.maxY - (iconRect.minY + iconRect.height)
-        let y = iconBottomBL - 2
-        // Ignore popUp's return value: on one macOS run it returned NO even
-        // though the menu displayed, so treat it as informational and anchor
-        // the menu regardless. The anchor window is torn down on menuDidClose
-        // (and on the next open, defensively).
-        // The window covers screen.frame, so its view origin is the screen's
-        // bottom-left; convert screen coords to view coords.
-        menu.popUp(positioning: nil,
-                   at: CGPoint(x: x - screen.frame.minX, y: y),
-                   in: window.contentView)
+        // The window's TOP must sit just below the icon (it extends downward).
+        // In bottom-left origin, origin.y is the window's bottom, so subtract
+        // the full window height from the desired top.
+        let windowHeight = panelHeight + shadowMargin * 2
+        let origin = CGPoint(x: x - shadowMargin, y: (iconBottomBL - 2) - windowHeight)
+        window.setFrameOrigin(origin)
+        window.makeKeyAndOrderFront(nil)
 
-        // Hold the menu strongly until it closes (menuDidClose).
-        self.menu = menu
-        focusWindow = window
+        hostWindow = window
+        openedAt = Date()
+        installDismissMonitors()
     }
 
-    /// Transparent, hit-test-free window covering the screen so the menu can be
-    /// anchored at an arbitrary screen position without touching any real UI.
-    private static func makeFocusWindow(on screen: NSScreen) -> NSWindow {
-        let window = NSWindow(contentRect: screen.frame,
-                              styleMask: .borderless,
-                              backing: .buffered, defer: false)
+    /// Natural height of the hosted SwiftUI content for a given width.
+    private static func measureHostHeight(host: NSView, width: CGFloat) -> CGFloat {
+        host.frame = NSRect(x: 0, y: 0, width: width, height: 1)
+        host.displayIfNeeded()
+        let h = host.fittingSize.height
+        return h > 1 ? h : 120
+    }
+
+    /// Borderless window that can become key so the hosted menu receives input.
+    private static func makeHostWindow(on screen: NSScreen) -> NSWindow {
+        let window = KeyableBorderlessWindow(contentRect: screen.frame,
+                                              styleMask: .borderless,
+                                              backing: .buffered, defer: false)
         window.isOpaque = false
         window.backgroundColor = .clear
         window.hasShadow = false
         window.level = .popUpMenu
-        window.ignoresMouseEvents = true // clicks pass through to real UI
-        window.orderFront(nil)
+        window.isReleasedWhenClosed = false
         return window
     }
 
-    /// Called from the menu delegate once the menu has closed; removes the
-    /// anchor window so clicks pass through normally again.
+    /// Installs monitors that dismiss the hosted menu.
+    private static func installDismissMonitors() {
+        let mouse = NSEvent.addLocalMonitorForEvents(
+            matching: [.leftMouseUp, .keyDown]) { (ev: NSEvent?) -> NSEvent? in
+            // Ignore the click that opened the menu (same event-loop tick).
+            guard Date().timeIntervalSince(openedAt) > 0.3 else { return ev }
+            if ev?.type == .keyDown, ev?.keyCode == 53 { DispatchQueue.main.async { cleanup() } }
+            if ev?.type == .leftMouseUp { DispatchQueue.main.async { cleanup() } }
+            return ev
+        }
+        if let m = mouse { dismissMonitors.append(m) }
+        let global = NSEvent.addGlobalMonitorForEvents(
+            matching: [.leftMouseDown, .rightMouseDown]) { _ in
+            guard Date().timeIntervalSince(openedAt) > 0.3 else { return }
+            DispatchQueue.main.async { cleanup() }
+        }
+        if let g = global { dismissMonitors.append(g) }
+        // Dismiss when the app deactivates (clicking another app / Cmd-Tab).
+        let resign = NotificationCenter.default.addObserver(
+            forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { _ in
+            DispatchQueue.main.async { cleanup() }
+        }
+        dismissObservers.append(resign)
+    }
+
+    /// Tears down the hosted menu window and its dismissal monitors.
     fileprivate static func cleanup() {
-        focusWindow?.orderOut(nil)
-        focusWindow = nil
-        menu = nil
+        for m in dismissMonitors { NSEvent.removeMonitor(m) }
+        dismissMonitors.removeAll()
+        for o in dismissObservers { NotificationCenter.default.removeObserver(o) }
+        dismissObservers.removeAll()
+        hostWindow?.close()
+        hostWindow = nil
     }
 }
 
-/// Single delegate so menu items can dispatch through one @objc entry point
-/// and so we know when to tear down the focus window.
-@MainActor
-private final class MenuDelegate: NSObject, NSMenuDelegate {
-    static let shared = MenuDelegate()
+/// Borderless window that can become key so the hosted menu receives input.
+private final class KeyableBorderlessWindow: NSWindow {
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { true }
+}
 
-    func menuDidClose(_ menu: NSMenu) {
-        MenuBarLocator.cleanup()
+/// Rounded, shadowed, menu-material background panel.
+private final class MenuPanel: NSView {
+    let effect = NSVisualEffectView()
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        layer?.cornerRadius = 10
+        layer?.masksToBounds = true
+        effect.material = .menu
+        effect.blendingMode = .behindWindow
+        effect.state = .active
+        effect.autoresizingMask = [.width, .height]
+        addSubview(effect)
     }
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+}
 
-    @objc func itemClicked(_ sender: NSMenuItem) {
-        guard let state = MenuBarLocator.state else { return }
-        let raw = sender.identifier?.rawValue ?? ""
-        switch raw {
-        case let p where p.hasPrefix("profile:"):
-            state.select(location: String(p.dropFirst("profile:".count)))
-        case "addCustom":
-            state.openSettings(initialSection: .manage) { id in
-                MenuBarLocator.openSettingsScene?(id)
-            }
-        case "settings":
-            state.openSettings { id in MenuBarLocator.openSettingsScene?(id) }
-        case "network":
-            state.openNetworkSettings()
-        case "clearCache":
-            state.clearDNSCache()
-        case "updates":
-            UpdateManager.shared.checkForUpdates()
-        case "refresh":
-            state.refresh()
-        case "quit":
-            NSApplication.shared.terminate(nil)
-        default:
-            break
-        }
+/// Casts a soft shadow under the rounded panel (the window is a touch larger
+/// than the panel so the shadow isn't clipped).
+private final class MenuShadowView: NSView {
+    func configure(withPanel panel: NSView, panelSize: NSSize, margin: CGFloat) {
+        panel.frame = NSRect(x: margin, y: margin, width: panelSize.width, height: panelSize.height)
+        wantsLayer = true
+        layer?.shadowColor = NSColor.black.cgColor
+        layer?.shadowOpacity = 0.35
+        layer?.shadowRadius = 6
+        layer?.shadowOffset = CGSize(width: 0, height: -2)
+        layer?.shadowPath = CGPath(roundedRect: panel.frame, cornerWidth: 10, cornerHeight: 10, transform: nil)
     }
 }
 
