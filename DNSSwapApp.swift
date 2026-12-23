@@ -1589,7 +1589,7 @@ struct OnboardingView: View {
                      "It only takes a few short steps. Click Next to get started."]),
         .init(title: "How do I find DNS Swap?",
               subtitle: "DNS Swap lives in the macOS menu bar at the top of your screen.",
-              body: ["DNS Swap is preconfigured with several popular DNS servers. In addition, it can be configured with any external or local DNS endpoints such as Pi-Hole. To add a new DNS endpoint, just select \"Add Custom DNS...\" from the menu."],
+              body: ["DNS Swap is preconfigured with several popular DNS servers. Selecting one of them in the menu will quickly change your DNS endpoint. In addition, it can be configured with any external or local DNS endpoints such as Pi-Hole. To add a new DNS profile, just select \"Add Custom DNS...\" from the menu."],
               screenshotName: "onboard-04-menu"),
         .init(title: "How do I switch profiles?", subtitle: "Click the menu bar icon and pick a profile.",
               body: ["The checkmark shows which location is active. Selecting another one switches immediately.",
