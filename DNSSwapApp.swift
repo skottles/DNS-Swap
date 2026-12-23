@@ -1589,7 +1589,7 @@ struct OnboardingView: View {
                      "It only takes a few short steps. Click Next to get started."]),
         .init(title: "How do I find DNS Swap?",
               subtitle: "DNS Swap lives in the macOS menu bar at the top of your screen.",
-              body: [],
+              body: ["DNS Swap is preconfigured with several popular DNS servers. In addition, it can be configured with any external or local DNS endpoints such as Pi-Hole. To add a new DNS endpoint, just select \"Add Custom DNS...\" from the menu."],
               screenshotName: "onboard-04-menu"),
         .init(title: "How do I switch profiles?", subtitle: "Click the menu bar icon and pick a profile.",
               body: ["The checkmark shows which location is active. Selecting another one switches immediately.",
@@ -1614,7 +1614,7 @@ struct OnboardingView: View {
         VStack(spacing: 0) {
             // Artwork + headline (icon stands in for per-step illustrations)
             VStack(spacing: 14) {
-                Spacer(minLength: 32)
+                Spacer(minLength: 6)
                 if let shot = Self.steps[step].screenshotName,
                    let url = Bundle.main.url(forResource: shot, withExtension: "png"),
                    let img = NSImage(contentsOf: url) {
