@@ -1594,7 +1594,7 @@ struct OnboardingView: View {
         .init(title: "Adding Custom Profiles is Easy", subtitle: "Create your own DNS profile in a few clicks.",
               body: ["After selecting \"Add Custom DNS...\" from the menu, enter the primary and secondary DNS endpoints and give it any name. Pressing save will prompt you to enter your local credentials. Once this is complete, the new endpoint will be added to the list, selected, and your mac will be using the new DNS server."],
               screenshotName: "onboard-05-settings-auth"),
-        .init(title: "Thanks for using DNS Swap", subtitle: "DNS Swap is a labor of love.",
+        .init(title: "Thanks for using DNS Swap", subtitle: "Free, open source, and built with care.",
               body: ["If you find it useful and stable, a quick note on GitHub would be appreciated. Thank you!",
                      "Questions or issues? Open an issue at github.com/skottles."],
               screenshotName: "onboard-06-custom-active"),
@@ -1656,9 +1656,7 @@ struct OnboardingView: View {
             // button get the button centered here (Amphetamine style).
             VStack(alignment: .leading, spacing: 16) {
                 ForEach(Self.steps[step].body, id: \.self) { paragraph in
-                    Text(paragraph)
-                        .font(.system(size: 13))
-                        .fixedSize(horizontal: false, vertical: true)
+                    bodyParagraph(paragraph)
                 }
             }
             .padding(.horizontal, 40)
@@ -1702,6 +1700,32 @@ struct OnboardingView: View {
 
     private func next() { step = min(step + 1, Self.steps.count - 1); onStepChanged?(step) }
     private func prev() { step = max(step - 1, 0); onStepChanged?(step) }
+
+    /// Renders one body paragraph. Paragraphs that mention the GitHub URL
+    /// render that token as a clickable link (same style as the About pane);
+    /// everything else is plain, wrapping text.
+    @ViewBuilder
+    private func bodyParagraph(_ text: String) -> some View {
+        let token = "github.com/skottles"
+        if text.contains(token),
+           let r = text.range(of: token),
+           let url = URL(string: "https://github.com/skottles") {
+            HStack(spacing: 0) {
+                Text(String(text[..<r.lowerBound]))
+                Button(token) { NSWorkspace.shared.open(url) }
+                    .buttonStyle(.plain)
+                    .foregroundColor(Color(red: 0.16, green: 0.45, blue: 0.92))
+                    .accessibilityIdentifier("onboarding-github-link")
+                    .accessibilityLabel("GitHub repository (github.com/skottles)")
+                Text(String(text[r.upperBound...]))
+            }
+            .font(.system(size: 13))
+        } else {
+            Text(text)
+                .font(.system(size: 13))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
 
 
     /// Hides the welcome window. Whether future launches are suppressed is
