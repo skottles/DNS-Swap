@@ -6,3 +6,7 @@
 
 # Compiled accessibility helper (built from tools/a11y.swift on demand)
 a11y
+/_scratch
+
+# Release zips (built by release.sh; attached to GitHub releases instead)
+DNS-Swap-*.zip

@@ -81,6 +81,7 @@ app just runs `networksetup -switchtolocation "<name>"`.
 | `setup.sh` | One-time privileged setup: creates/updates the Network Locations |
 | `build.sh` | Compiles with `swiftc`, assembles `.app`, ad-hoc codesigns |
 | `make_appicon.py` | Regenerates `assets/AppIcon.icns` from a 1024px source PNG (stdlib + `sips`) |
+| `release.sh` | Builds, zips, and regenerates `appcast.xml` for a Sparkle release |
 | `assets/` | Icon artwork: menu bar template, app icon icns + its 1024px source |
 
 ## Setup (once)
@@ -123,27 +124,38 @@ DNS Swap uses [Sparkle](https://sparkle-project.org/) for update checks. The
 item both trigger a check; the **Automatic updates** toggle controls whether
 checks run in the background.
 
-No update feed is configured out of the box — until you publish one, checking
-tells you so. To enable real updates:
+The built-in feed is `appcast.xml` in this repo, served via GitHub Pages:
+`https://skottles.github.io/DNS-Swap/appcast.xml`. The app needs no
+configuration — it checks that feed automatically.
 
-1. Generate a signing key pair (keep the private key safe):
-   ```bash
-   generate_keys            # from Sparkle's SPM distribution bin/
-   ```
-2. Publish releases on GitHub with your app archive attached, and sign each
-   zip: `sign_update DNS-Swap-<version>.zip`.
-3. Build an appcast with `generate_appcast` (point it at the folder holding
-   your signed zips) and host `appcast.xml` somewhere reachable over HTTPS.
-4. Point DNS Swap at that feed:
-   ```bash
-   defaults write com.skottles.dnsswap dnsswap-updateFeedURL https://example.com/appcast.xml
-   ```
-   To remove the override: `defaults delete com.skottles.dnsswap dnsswap-updateFeedURL`.
+### Cutting a release
 
-Notes: Sparkle verifies update signatures, so production distribution needs a
-Developer ID certificate (the ad-hoc-signed local build is for testing only).
-The framework itself is fetched by `build.sh` from Sparkle's pinned SPM release
-and cached in `.sparkle-cache/`; delete that folder to force a re-fetch.
+1. One-time: enable GitHub Pages for this repo (repo **Settings → Pages →
+   Source: `main`**).
+2. Run `./release.sh` — it builds, packages `DNS-Swap-<version>.zip`, and
+   rewrites `appcast.xml` for the new build.
+3. Commit and push: `git add -A && git commit -m "Release v1.0.137" && git push`.
+4. Create a GitHub release tagged `v1.0.137` and attach the zip.
+
+### Production notes
+
+- Sparkle verifies update signatures, so production distribution needs a
+  Developer ID certificate and a Sparkle signing key pair (`generate_keys`,
+  then add `sign_update` output to the appcast). The ad-hoc-signed local
+  builds are for testing only.
+- The framework itself is fetched by `build.sh` from Sparkle's pinned SPM
+  release and cached in `.sparkle-cache/`; delete that folder to force a
+  re-fetch.
+
+### Testing a different feed
+
+A per-user override replaces the built-in feed (e.g. to test a private
+appcast):
+
+```bash
+defaults write com.skottles.dnsswap dnsswap-updateFeedURL https://example.com/appcast.xml
+defaults delete com.skottles.dnsswap dnsswap-updateFeedURL   # remove the override
+```
 
 ## Credits
 

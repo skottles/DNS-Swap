@@ -774,9 +774,8 @@ struct GeneralPaneView: View {
     }
 
     /// "Check Now" — runs a Sparkle update check (menu equivalent: Check for
-    /// Updates…). Until an appcast feed is configured this explains that no
-    /// feed exists; see README → Updates. Styled as a filled accent pill to
-    /// match the reference.
+    /// Updates…). Checks the built-in appcast feed; see README → Updates.
+    /// Styled as a filled accent pill to match the reference.
     private var checkNowButton: some View {
         Button("Check Now") { UpdateManager.shared.checkForUpdates() }
             .buttonStyle(.plain)
@@ -832,13 +831,21 @@ struct GeneralPaneView: View {
 
 // MARK: - Updates (Sparkle)
 
-/// UserDefaults key holding an optional custom appcast feed URL. When set,
-/// Sparkle checks that feed; while unset the app explains that no update feed
-/// is configured yet instead of attempting a check. See README → Updates for
-/// how to publish an appcast and point DNS Swap at it:
+/// Sparkle update-feed configuration.
+///
+/// The built-in feed is served by GitHub Pages from this repo's main branch
+/// (enable once via the repo's Settings → Pages → Source: main). A per-user
+/// override stored under the UserDefaults key below replaces the built-in
+/// feed (e.g. for testing a private appcast):
 ///   defaults write com.skottles.dnsswap dnsswap-updateFeedURL https://example.com/appcast.xml
+/// To remove the override: defaults delete com.skottles.dnsswap dnsswap-updateFeedURL
 enum UpdateKeys {
+    /// UserDefaults key for an optional custom appcast feed URL override.
     static let feedURL = "dnsswap.updateFeedURL"
+
+    /// Built-in appcast feed. Release zips are attached to GitHub releases
+    /// under this repo; see release.sh and README → Updates.
+    static let defaultFeedURL = "https://skottles.github.io/DNS-Swap/appcast.xml"
 }
 
 /// Thin wrapper around Sparkle's SPUStandardUpdaterController. The controller
@@ -852,10 +859,11 @@ final class UpdateManager: NSObject, SPUUpdaterDelegate {
     private var controller: SPUStandardUpdaterController?
 
     /// Sparkle's delegate hook for the feed URL (preferred over setFeedURL:,
-    /// which is deprecated in Sparkle 2). Returns nil while no feed is set.
+    /// which is deprecated in Sparkle 2). Uses the built-in GitHub Pages feed
+    /// unless a per-user override is set.
     func feedURLString(for updater: SPUUpdater) -> String? {
-        guard let url = UserDefaults.standard.string(forKey: UpdateKeys.feedURL), !url.isEmpty else { return nil }
-        return url
+        if let url = UserDefaults.standard.string(forKey: UpdateKeys.feedURL), !url.isEmpty { return url }
+        return UpdateKeys.defaultFeedURL
     }
 
     private func controllerOrMake() -> SPUStandardUpdaterController {
@@ -865,16 +873,11 @@ final class UpdateManager: NSObject, SPUUpdaterDelegate {
         return made
     }
 
-    /// Manual update check — the "Check Now" button and the menu item. Shows
-    /// Sparkle's standard progress/alert UI once a feed is configured; until
-    /// then it says so plainly rather than letting Sparkle surface its generic
-    /// "misconfigured app" alert.
+    /// Manual update check — the "Check Now" button and the menu item.
+    /// Checks the built-in appcast feed (or a per-user override); see
+    /// README → Updates.
     func checkForUpdates() {
         let c = controllerOrMake()
-        guard let feed = UserDefaults.standard.string(forKey: UpdateKeys.feedURL), !feed.isEmpty else {
-            showNoFeedAlert()
-            return
-        }
         // startUpdater is a no-op if already started; Sparkle requires it
         // before checkForUpdates can run.
         c.startUpdater()
@@ -886,20 +889,6 @@ final class UpdateManager: NSObject, SPUUpdaterDelegate {
         controllerOrMake().updater.automaticallyChecksForUpdates = enabled
     }
 
-    private func showNoFeedAlert() {
-        let alert = NSAlert()
-        alert.messageText = "No update feed configured"
-        alert.informativeText = """
-            DNS Swap doesn't have an update feed (appcast) set up yet, so there's nothing to check against.
-
-            See the README for how to publish one, then point DNS Swap at it with:
-
-            defaults write com.skottles.dnsswap dnsswap-updateFeedURL https://example.com/appcast.xml
-            """
-        alert.alertStyle = .informational
-        alert.addButton(withTitle: "OK")
-        alert.runModal()
-    }
 }
 
 /// Tracks the "Start at Login" login-item registration via SMAppService.
