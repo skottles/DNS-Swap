@@ -147,9 +147,8 @@ Every build embeds the public Ed25519 key as `SUPublicEDKey` in `Info.plist`.
 Sparkle then requires each appcast item to carry a matching `sparkle:edSignature`;
 `release.sh` produces that signature automatically.
 
-- **Private key (seed):** stored outside the repo so it is never committed.
-  Default location (override with `DNS_SWAP_SIGNING_KEY`):
-  `~/Desktop/Safe Place/DNS Swap Sparkle Private Key/dnsswap-seed.txt`
+- **Private key (seed):** stored outside the repo as `dnsswap-seed.txt` so it is never
+  committed. Override the location with `DNS_SWAP_SIGNING_KEY`.
 - **Public key:** committed as `sparkle-public-key.txt` and read by `build.sh`.
 
 To sign a file manually:
