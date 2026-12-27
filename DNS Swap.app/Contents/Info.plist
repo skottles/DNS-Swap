@@ -11,9 +11,10 @@
 	<key>CFBundleName</key><string>DNS Swap</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
 	<key>CFBundleShortVersionString</key><string>1.0</string>
-	<key>CFBundleVersion</key><string>143</string>
+	<key>CFBundleVersion</key><string>144</string>
 	<key>LSMinimumSystemVersion</key><string>13.0</string>
 	<key>LSUIElement</key><true/>
+	<key>SUPublicEDKey</key><string>x9TjFseZ7jHBz1Qhxsi2Sp3msBU3V/UTeZJQtLzuEFg=</string>
 	<key>NSHighResolutionCapable</key><true/>
 </dict>
 </plist>

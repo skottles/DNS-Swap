@@ -81,7 +81,9 @@ app just runs `networksetup -switchtolocation "<name>"`.
 | `setup.sh` | One-time privileged setup: creates/updates the Network Locations |
 | `build.sh` | Compiles with `swiftc`, assembles `.app`, ad-hoc codesigns |
 | `make_appicon.py` | Regenerates `assets/AppIcon.icns` from a 1024px source PNG (stdlib + `sips`) |
-| `release.sh` | Builds, zips, and regenerates `appcast.xml` for a Sparkle release |
+| `release.sh` | Builds, zips, signs, and regenerates `appcast.xml` for a Sparkle release |
+| `tools/signer/` | Minimal Ed25519 signer (`sign-update`) used to sign update archives |
+| `sparkle-public-key.txt` | Committed Ed25519 public key embedded in every build |
 | `assets/` | Icon artwork: menu bar template, app icon icns + its 1024px source |
 
 ## Setup (once)
@@ -132,17 +134,42 @@ configuration — it checks that feed automatically.
 
 1. One-time: enable GitHub Pages for this repo (repo **Settings → Pages →
    Source: `main`**).
-2. Run `./release.sh` — it builds, packages `DNS-Swap-<version>.zip`, and
-   rewrites `appcast.xml` for the new build.
-3. Commit and push: `git add -A && git commit -m "Release v1.0.137" && git push`.
-4. Create a GitHub release tagged `v1.0.137` and attach the zip.
+2. Make sure your private signing seed exists (see below); `./release.sh` will
+   build the signer on demand if it's missing.
+3. Run `./release.sh` — it builds, packages `DNS-Swap-<version>.zip`, signs
+   the zip, and rewrites `appcast.xml` for the new build.
+4. Commit and push: `git add -A && git commit -m "Release v1.0.137" && git push`.
+5. Create a GitHub release tagged `v1.0.137` and attach the zip.
+
+### Signing updates (EdDSA)
+
+Every build embeds the public Ed25519 key as `SUPublicEDKey` in `Info.plist`.
+Sparkle then requires each appcast item to carry a matching `sparkle:edSignature`;
+`release.sh` produces that signature automatically.
+
+- **Private key (seed):** stored outside the repo so it is never committed.
+  Default location (override with `DNS_SWAP_SIGNING_KEY`):
+  `~/Desktop/Safe Place/DNS Swap Sparkle Private Key/dnsswap-seed.txt`
+- **Public key:** committed as `sparkle-public-key.txt` and read by `build.sh`.
+
+To sign a file manually:
+
+```bash
+./tools/signer/build.sh   # builds tools/signer/sign-update if missing
+./tools/signer/sign-update --ed-key-file <seed-file> DNS-Swap-1.0.137.zip
+```
+
+The tool prints a `sparkle:edSignature="…" length="…"` line you can paste into
+the appcast. Add `--verify` with a signature to check one.
+
+**If the seed is ever lost**, you cannot sign updates that existing installs
+will trust — rotate to a new key (Sparkle's `generate_keys` tool), embed the
+new public key in a build, and ship that build so the transition is clean.
 
 ### Production notes
 
-- Sparkle verifies update signatures, so production distribution needs a
-  Developer ID certificate and a Sparkle signing key pair (`generate_keys`,
-  then add `sign_update` output to the appcast). The ad-hoc-signed local
-  builds are for testing only.
+- Sparkle verifies update signatures with the embedded EdDSA public key; the
+  ad-hoc code signature on the app bundle is for local use only.
 - The framework itself is fetched by `build.sh` from Sparkle's pinned SPM
   release and cached in `.sparkle-cache/`; delete that folder to force a
   re-fetch.

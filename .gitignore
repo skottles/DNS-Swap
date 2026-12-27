@@ -8,5 +8,9 @@
 a11y
 /_scratch
 
+# Compiled Sparkle appcast signer (built from tools/signer on demand)
+tools/signer/sign-update
+tools/signer/build/
+
 # Release zips (built by release.sh; attached to GitHub releases instead)
 DNS-Swap-*.zip

@@ -3,8 +3,10 @@
 #
 # 1. Runs ./build.sh (which auto-increments the build number in VERSION).
 # 2. Packages "DNS Swap.app" into DNS-Swap-<short>.<build>.zip.
-# 3. Regenerates appcast.xml with a single entry for the new build.
-# 4. Prints the remaining manual steps (commit/push, GitHub release, Pages).
+# 3. Signs the zip with the private Ed25519 seed (tools/signer) and embeds
+#    the signature in appcast.xml as sparkle:edSignature.
+# 4. Regenerates appcast.xml with a single entry for the new build.
+# 5. Prints the remaining manual steps (commit/push, GitHub release, Pages).
 
 set -e
 cd "$(dirname "$0")"
@@ -25,6 +27,30 @@ SIZE="$(stat -f%z "$ZIP")"
 HASH="$(shasum -a 256 "$ZIP" | cut -d' ' -f1)"
 NOW="$(date -u +'%a, %d %b %Y %H:%M:%S GMT')"
 
+echo "==> Signing..."
+# Build the minimal EdDSA signer on demand if it is missing (it is gitignored).
+SIGNER="tools/signer/sign-update"
+if [ ! -x "$SIGNER" ]; then
+    ./tools/signer/build.sh
+fi
+
+# Private Ed25519 seed. It is intentionally kept outside the repo; override the
+# location with DNS_SWAP_SIGNING_KEY if you store it elsewhere. See README
+# "Updates & Signing" for details.
+SIGNING_KEY_FILE="${DNS_SWAP_SIGNING_KEY:-$HOME/Desktop/Safe Place/DNS Swap Sparkle Private Key/dnsswap-seed.txt}"
+if [ ! -f "$SIGNING_KEY_FILE" ]; then
+    echo "ERROR: signing key file not found: $SIGNING_KEY_FILE" >&2
+    echo "Set DNS_SWAP_SIGNING_KEY to the path of your seed file. See README (Updates & Signing)." >&2
+    exit 1
+fi
+
+SIGNATURE_LINE="$("$SIGNER" --ed-key-file "$SIGNING_KEY_FILE" "$ZIP")"
+ED_SIGNATURE="$(printf '%s' "$SIGNATURE_LINE" | sed -n 's/.*sparkle:edSignature="\([^"]*\)".*/\1/p')"
+if [ -z "$ED_SIGNATURE" ]; then
+    echo "ERROR: could not sign $ZIP" >&2
+    exit 1
+fi
+
 cat > "$APPCAST" <<XML
 <?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:sparkle="http://www.andymatuschek.org/xmlns">
@@ -42,7 +68,8 @@ cat > "$APPCAST" <<XML
         length="${SIZE}"
         type="application/zip"
         sparkle:version="${SHORT_VERSION}.${BUILD}"
-        sparkle:shortVersionString="${SHORT_VERSION}"/>
+        sparkle:shortVersionString="${SHORT_VERSION}"
+        sparkle:edSignature="${ED_SIGNATURE}"/>
     </item>
   </channel>
 </rss>
@@ -52,7 +79,7 @@ echo
 echo "Release ${TAG} is ready."
 echo "  Zip:        $ZIP (${SIZE} bytes)"
 echo "  SHA-256:    ${HASH}"
-echo "  Appcast:    $APPCAST rewritten for build ${BUILD}"
+echo "  Appcast:    $APPCAST rewritten for build ${BUILD} (EdDSA-signed)"
 echo
 echo "Remaining steps:"
 echo "  1. Commit and push:  git add -A && git commit -m 'Release ${TAG}' && git push"

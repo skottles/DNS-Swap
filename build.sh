@@ -10,6 +10,19 @@ cd "$(dirname "$0")"
 # on every build. Never edit the build number by hand.
 SHORT_VERSION="$(sed -n '1p' VERSION)"
 BUILD="$(sed -n '2p' VERSION)"
+
+# Sparkle EdDSA public key (base64). Every build embeds it as SUPublicEDKey so
+# Sparkle can verify signed updates. The matching private seed is kept out of
+# this repo — see README "Updates & Signing" for where it lives.
+SPARKLE_PUBLIC_KEY_FILE="sparkle-public-key.txt"
+SPARKLE_PUBLIC_KEY="$(sed -n '1p' "$SPARKLE_PUBLIC_KEY_FILE" 2>/dev/null | tr -d '[:space:]')"
+if [ -z "$SPARKLE_PUBLIC_KEY" ]; then
+    echo "ERROR: $SPARKLE_PUBLIC_KEY_FILE is missing or empty." >&2
+    echo "It must contain the base64 Ed25519 public key, e.g.:" >&2
+    echo "  echo 'x9TjFseZ...' > $SPARKLE_PUBLIC_KEY_FILE" >&2
+    echo "See README (Updates & Signing) for details." >&2
+    exit 1
+fi
 [ -n "$SHORT_VERSION" ] || SHORT_VERSION="1.0"
 [ -n "$BUILD" ] || BUILD=0
 BUILD=$((BUILD + 1))
@@ -85,6 +98,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 	<key>CFBundleVersion</key><string>${BUILD}</string>
 	<key>LSMinimumSystemVersion</key><string>13.0</string>
 	<key>LSUIElement</key><true/>
+	<key>SUPublicEDKey</key><string>${SPARKLE_PUBLIC_KEY}</string>
 	<key>NSHighResolutionCapable</key><true/>
 </dict>
 </plist>
