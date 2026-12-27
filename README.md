@@ -153,8 +153,8 @@ A per-user override replaces the built-in feed (e.g. to test a private
 appcast):
 
 ```bash
-defaults write com.skottles.dnsswap dnsswap-updateFeedURL https://example.com/appcast.xml
-defaults delete com.skottles.dnsswap dnsswap-updateFeedURL   # remove the override
+defaults write com.skottles.dnsswap dnsswap.updateFeedURL https://example.com/appcast.xml
+defaults delete com.skottles.dnsswap dnsswap.updateFeedURL   # remove the override
 ```
 
 ## Credits

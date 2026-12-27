@@ -735,6 +735,12 @@ struct GeneralPaneView: View {
                     subtitle: currentVersion
                 ) { checkNowButton }
             }
+
+            if UpdateManager.isHomebrewInstall {
+                Text("Installed via Homebrew — updates are managed by Homebrew. Run `brew upgrade` to update.")
+                    .font(.system(size: 10))
+                    .foregroundColor(.secondary)
+            }
         }
     }
 
@@ -769,6 +775,7 @@ struct GeneralPaneView: View {
                 UpdateManager.shared.setAutomaticChecks(newValue)
             }
             .onAppear { UpdateManager.shared.setAutomaticChecks(automaticUpdates) }
+            .disabled(UpdateManager.isHomebrewInstall)
             .accessibilityIdentifier("general-automatic-updates")
             .accessibilityLabel("Automatic updates")
     }
@@ -779,6 +786,7 @@ struct GeneralPaneView: View {
     private var checkNowButton: some View {
         Button("Check Now") { UpdateManager.shared.checkForUpdates() }
             .buttonStyle(.plain)
+            .disabled(UpdateManager.isHomebrewInstall)
             .accessibilityIdentifier("general-check-now")
             .accessibilityLabel("Check Now")
             .font(.system(size: 12, weight: .medium))
@@ -837,8 +845,8 @@ struct GeneralPaneView: View {
 /// (enable once via the repo's Settings → Pages → Source: main). A per-user
 /// override stored under the UserDefaults key below replaces the built-in
 /// feed (e.g. for testing a private appcast):
-///   defaults write com.skottles.dnsswap dnsswap-updateFeedURL https://example.com/appcast.xml
-/// To remove the override: defaults delete com.skottles.dnsswap dnsswap-updateFeedURL
+///   defaults write com.skottles.dnsswap dnsswap.updateFeedURL https://example.com/appcast.xml
+/// To remove the override: defaults delete com.skottles.dnsswap dnsswap.updateFeedURL
 enum UpdateKeys {
     /// UserDefaults key for an optional custom appcast feed URL override.
     static let feedURL = "dnsswap.updateFeedURL"
@@ -855,6 +863,12 @@ enum UpdateKeys {
 /// appcast without rebuilding.
 final class UpdateManager: NSObject, SPUUpdaterDelegate {
     static let shared = UpdateManager()
+
+    /// True when running from a Homebrew cask install (a path under a Caskroom
+    /// directory). Homebrew owns updates for cask installs, so Sparkle is
+    /// disabled here — UI hidden/disabled and the scheduler stopped — to avoid
+    /// conflicting with `brew upgrade`. See README → Updates.
+    static var isHomebrewInstall: Bool { Bundle.main.bundlePath.contains("/Caskroom/") }
 
     private var controller: SPUStandardUpdaterController?
 
@@ -877,6 +891,8 @@ final class UpdateManager: NSObject, SPUUpdaterDelegate {
     /// Checks the built-in appcast feed (or a per-user override); see
     /// README → Updates.
     func checkForUpdates() {
+        // Homebrew owns updates for cask installs; never check from Sparkle.
+        guard !UpdateManager.isHomebrewInstall else { return }
         let c = controllerOrMake()
         // startUpdater is a no-op if already started; Sparkle requires it
         // before checkForUpdates can run.
@@ -886,7 +902,7 @@ final class UpdateManager: NSObject, SPUUpdaterDelegate {
 
     /// Mirrors the "Automatic updates" preference into Sparkle's scheduler.
     func setAutomaticChecks(_ enabled: Bool) {
-        controllerOrMake().updater.automaticallyChecksForUpdates = enabled
+        controllerOrMake().updater.automaticallyChecksForUpdates = enabled && !UpdateManager.isHomebrewInstall
     }
 
 }
@@ -1287,16 +1303,18 @@ struct MenuContentView: View {
             .accessibilityIdentifier("menu-clear-dns-cache")
             .accessibilityLabel("Clear DNS Cache")
 
-            Button(action: { UpdateManager.shared.checkForUpdates() }) {
-                Label {
-                    Text("Check for Updates…")
-                } icon: {
-                    Image(systemName: "arrow.triangle.2.circlepath")
-                        .foregroundColor(.secondary)
+            if !UpdateManager.isHomebrewInstall {
+                Button(action: { UpdateManager.shared.checkForUpdates() }) {
+                    Label {
+                        Text("Check for Updates…")
+                    } icon: {
+                        Image(systemName: "arrow.triangle.2.circlepath")
+                            .foregroundColor(.secondary)
+                    }
                 }
+                .accessibilityIdentifier("menu-check-for-updates")
+                .accessibilityLabel("Check for Updates…")
             }
-            .accessibilityIdentifier("menu-check-for-updates")
-            .accessibilityLabel("Check for Updates…")
 
             Divider()
 
