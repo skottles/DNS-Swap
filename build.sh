@@ -59,8 +59,10 @@ done
 # A missing key falls back to the key itself, so keep both files in sync.
 # NOTE: Bundle only recognizes <lang>.lproj directories directly under
 # Contents/Resources/ — they must NOT be nested inside another folder.
-for lang in en es; do
-    cp -R "locales/$lang.lproj" "$APP/Contents/Resources/"
+# Adding a language = drop in a new locales/<lang>.lproj/Localizable.strings;
+# this picks it up automatically.
+for lproj in locales/*.lproj; do
+    cp -R "$lproj" "$APP/Contents/Resources/"
 done
 
 # --- Sparkle update framework -------------------------------------------------
