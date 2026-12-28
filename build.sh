@@ -5,9 +5,11 @@
 set -e
 cd "$(dirname "$0")"
 
-# Versioning: line 1 of VERSION is the short version (bump manually when a new
+# Versioning: line 1 of VERSION is the base version (bump manually when a new
 # feature ships); line 2 is the build number, which this script auto-increments
-# on every build. Never edit the build number by hand.
+# on every build. Never edit the build number by hand. The build is folded into
+# the app's version string — CFBundleShortVersionString becomes "<base>.<build>"
+# (e.g. "1.0.144") — so Finder, the Settings panes, and Sparkle all agree.
 SHORT_VERSION="$(sed -n '1p' VERSION)"
 BUILD="$(sed -n '2p' VERSION)"
 
@@ -94,7 +96,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
 	<key>CFBundleName</key><string>DNS Swap</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
-	<key>CFBundleShortVersionString</key><string>${SHORT_VERSION}</string>
+	<key>CFBundleShortVersionString</key><string>${SHORT_VERSION}.${BUILD}</string>
 	<key>CFBundleVersion</key><string>${BUILD}</string>
 	<key>LSMinimumSystemVersion</key><string>13.0</string>
 	<key>LSUIElement</key><true/>

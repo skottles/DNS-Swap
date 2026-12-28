@@ -1,14 +1,21 @@
 # DNS Swap
 
+[![Contributors][contributors-shield]][contributors-url]
+[![Forks][forks-shield]][forks-url]
+[![Stargazers][stars-shield]][stars-url]
+[![Issues][issues-shield]][issues-url]
+[![License][license-shield]][license-url]
+[![LinkedIn][linkedin-shield]][linkedin-url]
+
 DNS Swap is a native macOS menu bar app for quickly switching Domain Name System endpoints. Built-in profiles include Quad9, Google, Cloudflare, AdGuard, OpenDNS, DNS4EU, and NextDNS. It also supports adding your own profiles of your choice.
 
 **Background:** Changing the DNS endpoint on macOS is pretty straightforward and easy with one caveat - it maintains the DNS entry no matter what network the computer is connected to. For people that connect to their own DNS server (example: Pi-Hole), it maintains that local address when the DNS is managed at the device level. This menu bar app allows you to quickly connect to another endpoint while away from the local network.
 
 ## Screenshots
 
-![DNS Swap menu bar menu showing the available profiles](assets/onboarding/04-menu.png)
+<img src="assets/onboarding/04-menu.png" alt="DNS Swap menu bar menu showing the available profiles" width="560">
 
-![macOS authorization dialog shown when saving a custom DNS entry](assets/onboarding/05-settings-auth.png)
+<img src="assets/onboarding/05-settings-auth.png" alt="macOS authorization dialog shown when saving a custom DNS entry" width="800">
 
 **Built-in profiles include:**
 
@@ -113,6 +120,7 @@ app just runs `networksetup -switchtolocation "<name>"`.
 | `build.sh` | Compiles with `swiftc`, assembles `.app`, ad-hoc codesigns |
 | `make_appicon.py` | Regenerates `assets/AppIcon.icns` from a 1024px source PNG (stdlib + `sips`) |
 | `release.sh` | Builds, zips, signs, and regenerates `appcast.xml` for a Sparkle release |
+| `make-dmg.sh` | Produces a styled `DNS-Swap-X.Y.Z.dmg` from the current build (run in Terminal) |
 | `tools/signer/` | Minimal Ed25519 signer (`sign-update`) used to sign update archives |
 | `sparkle-public-key.txt` | Committed Ed25519 public key embedded in every build |
 | `assets/` | Icon artwork: menu bar template, app icon icns + its 1024px source |
@@ -155,14 +163,21 @@ configuration — it checks that feed automatically.
 
 ### Cutting a release
 
+**Version scheme:** every version is written as `1.0.<build>` (e.g. `1.0.144`),
+with `1.0` as the base version and the build number as the trailing segment.
+That combined string is what Finder shows in Get Info, what Settings shows as
+"Current version", and what Sparkle compares against. `VERSION` stores the base
+and build on two lines; `./build.sh` auto-increments the build on every run.
+DMGs follow the same convention: `DNS-Swap-1.0.144.dmg`.
+
 1. One-time: enable GitHub Pages for this repo (repo **Settings → Pages →
    Source: `main`**).
 2. Make sure your private signing seed exists (see below); `./release.sh` will
    build the signer on demand if it's missing.
-3. Run `./release.sh` — it builds, packages `DNS-Swap-<version>.zip`, signs
+3. Run `./release.sh` — it builds, packages `DNS-Swap-X.Y.Z.zip`, signs
    the zip, and rewrites `appcast.xml` for the new build.
-4. Commit and push: `git add -A && git commit -m "Release v1.0.137" && git push`.
-5. Create a GitHub release tagged `v1.0.137` and attach the zip.
+4. Commit and push: `git add -A && git commit -m "Release v1.0.144" && git push`.
+5. Create a GitHub release tagged `v1.0.144` and attach the zip.
 
 ### Signing updates (EdDSA)
 
@@ -248,3 +263,17 @@ appcast feed yourself (see [Updates](#updates)).
   `sudo bash setup.sh --sync-custom` to apply it from Terminal.
 - **No menu bar icon after launch** → check that no other DNS Swap instance is
   running (`pkill -f DNSSwap`), then `open "DNS Swap.app"` again.
+
+<!-- Badge reference links (shields.io, Best-README-Template style) -->
+[contributors-shield]: https://img.shields.io/github/contributors/skottles/DNS-Swap.svg?style=for-the-badge
+[contributors-url]: https://github.com/skottles/DNS-Swap/graphs/contributors
+[forks-shield]: https://img.shields.io/github/forks/skottles/DNS-Swap.svg?style=for-the-badge
+[forks-url]: https://github.com/skottles/DNS-Swap/network/members
+[stars-shield]: https://img.shields.io/github/stars/skottles/DNS-Swap.svg?style=for-the-badge
+[stars-url]: https://github.com/skottles/DNS-Swap/stargazers
+[issues-shield]: https://img.shields.io/github/issues/skottles/DNS-Swap.svg?style=for-the-badge
+[issues-url]: https://github.com/skottles/DNS-Swap/issues
+[license-shield]: https://img.shields.io/github/license/skottles/DNS-Swap.svg?style=for-the-badge
+[license-url]: https://github.com/skottles/DNS-Swap/blob/main/LICENSE
+[linkedin-shield]: https://img.shields.io/badge/-LinkedIn-black.svg?style=for-the-badge&logo=linkedin&colorB=555
+[linkedin-url]: https://www.linkedin.com/in/scottl

@@ -59,16 +59,16 @@ cat > "$APPCAST" <<XML
     <link>https://github.com/skottles/DNS-Swap</link>
     <description>Update feed for DNS Swap, a macOS menu bar DNS switcher.</description>
     <item>
-      <title>DNS Swap ${SHORT_VERSION} (${BUILD})</title>
+      <title>DNS Swap ${SHORT_VERSION}.${BUILD}</title>
       <pubDate>${NOW}</pubDate>
       <guid isPermaLink="false">${TAG}</guid>
-      <description>DNS Swap ${SHORT_VERSION} (build ${BUILD})</description>
+      <description>DNS Swap ${SHORT_VERSION}.${BUILD}</description>
       <enclosure
         url="https://github.com/skottles/DNS-Swap/releases/download/${TAG}/${ZIP}"
         length="${SIZE}"
         type="application/zip"
         sparkle:version="${SHORT_VERSION}.${BUILD}"
-        sparkle:shortVersionString="${SHORT_VERSION}"
+        sparkle:shortVersionString="${SHORT_VERSION}.${BUILD}"
         sparkle:edSignature="${ED_SIGNATURE}"/>
     </item>
   </channel>
@@ -85,5 +85,7 @@ echo "Remaining steps:"
 echo "  1. Commit and push:  git add -A && git commit -m 'Release ${TAG}' && git push"
 echo "  2. Create a GitHub release tagged '${TAG}' and attach $ZIP."
 echo "     (One-time only: enable GitHub Pages — repo Settings → Pages → Source: main.)"
+echo "  3. To produce the styled DMG for this release, run (in Terminal): ./make-dmg.sh"
+echo "     It builds DNS-Swap-${SHORT_VERSION}.${BUILD}.dmg with the icon layout."
 echo
 echo "The app checks https://skottles.github.io/DNS-Swap/appcast.xml by default."
