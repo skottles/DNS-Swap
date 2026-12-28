@@ -5,6 +5,23 @@ import ServiceManagement
 import ApplicationServices
 import Sparkle
 
+// MARK: - Localization
+//
+// All user-facing strings live in locales/{en,es}.lproj/Localizable.strings
+// (see build.sh) and are referenced by semantic keys, e.g. "menu.settings".
+//
+// SwiftUI views use Text(LocalizedStringKey("key")). For AppKit-side strings
+// (window titles, error messages built with string interpolation) we use
+// NSLocalizedString, which resolves from the same .lproj files. A key missing
+// from a language file falls back to the key itself, so a missing translation
+// degrades visibly rather than showing an empty string.
+/// Localized string for non-View contexts (AppKit window titles, messages
+/// built with String(format:)). SwiftUI views use Text(LocalizedStringKey(…))
+/// directly. Keys are defined in locales/*.lproj/Localizable.strings.
+func loc(_ key: String) -> String {
+    NSLocalizedString(key, comment: "")
+}
+
 // MARK: - Accessibility identifiers
 //
 // Every interactive element carries an `.accessibilityIdentifier()` (a stable,
@@ -135,6 +152,11 @@ enum SettingsSection: String, CaseIterable, Identifiable {
     case about   = "About"
 
     var id: String { rawValue }
+
+    /// Localized pane name. `rawValue` stays English because it feeds
+    /// accessibility identifiers (settings-sidebar-*) and a11y tooling, which
+    /// must remain stable across languages.
+    var titleKey: String { "settings.sidebar.\(rawValue.lowercased())" }
 }
 
 @MainActor
@@ -165,8 +187,17 @@ final class NetworkState: ObservableObject {
     /// Which pane the Settings window shows.
     @Published var settingsSection: SettingsSection = .general
 
+    /// Transient notice kinds shown in the menu after an action completes.
+    enum MenuNotice: Equatable {
+        case cacheCleared
+        case cacheUnavailable
+        case cacheFlushFailed
+    }
+
     /// Transient green confirmation shown in the menu (e.g. after clearing cache).
-    @Published var notice: String? = nil
+    /// An enum rather than a String so auto-dismiss doesn't depend on matching
+    /// a substring of a localized message (see clearDNSCache).
+    @Published var notice: MenuNotice? = nil
 
     /// True when none of our profile locations exist yet (setup.sh not run).
     var needsSetup: Bool {
@@ -204,7 +235,7 @@ final class NetworkState: ObservableObject {
         if let loc = NetworkSetup.currentLocation() {
             currentLocation = loc
         } else {
-            lastError = "Could not read the current network location."
+            lastError = loc("network.error.couldNotReadLocation")
         }
         knownLocations = NetworkSetup.listLocations()
         if let dns = NetworkSetup.wifiDNSServers(), let error = dns.error {
@@ -221,8 +252,12 @@ final class NetworkState: ObservableObject {
     }
 
     /// The Settings window, if SwiftUI's scene has one up right now.
+    /// The title comparison uses the same localized constant that
+    /// navigationTitle renders (see SettingsView), so it keeps matching when
+    /// the UI language changes between launches.
     private func settingsWindow() -> NSWindow? {
-        NSApp.windows.first(where: { $0.title == "Settings" })
+        let expectedTitle = loc("window.settings.title")
+        return NSApp.windows.first(where: { $0.title == expectedTitle })
     }
 
     /// Brings a window to the front and activates the app. Menu bar apps don't
@@ -321,7 +356,7 @@ final class NetworkState: ObservableObject {
         isSwitching = true
         let result = NetworkSetup.switchTo(location)
         if let error = result.error {
-            lastError = "Could not switch to \(location): \(error)"
+            lastError = String(format: loc("network.error.couldNotSwitch"), location, error)
         } else {
             lastError = nil
         }
@@ -391,8 +426,8 @@ final class NetworkState: ObservableObject {
                     self.inPrivilegedOp = false
                     let cancelled = (result ?? "").lowercased().contains("cancel")
                     self.lastError = cancelled
-                        ? "Add cancelled — '\(name)' was not added."
-                        : "Couldn't apply \(name) automatically (needs admin). Run: sudo bash setup.sh --sync-custom"
+                        ? String(format: loc("custom.addCancelled"), name)
+                        : String(format: loc("custom.applyFailed"), name)
                     self.refocusSettingsAfterAuth()
                     onComplete(self.lastError)
                 }
@@ -424,8 +459,8 @@ final class NetworkState: ObservableObject {
                     self.inPrivilegedOp = false
                     let cancelled = (result ?? "").lowercased().contains("cancel")
                     self.lastError = cancelled
-                        ? "Removal cancelled — '\(profile.name)' is still in your list."
-                        : "Couldn't remove location for \(profile.name). Run: sudo bash setup.sh --sync-custom"
+                        ? String(format: loc("custom.removeCancelled"), profile.name)
+                        : String(format: loc("custom.removeFailed"), profile.name)
                     self.refocusSettingsAfterAuth()
                 }
             }
@@ -461,17 +496,17 @@ final class NetworkState: ObservableObject {
             try process.run()
             process.waitUntilExit()
         } catch {
-            notice = "✗ Could not run dscacheutil"
+            notice = .cacheUnavailable
             return
         }
         if process.terminationStatus == 0 {
-            notice = "✓ DNS cache cleared"
+            notice = .cacheCleared
             Task { @MainActor in
                 try? await Task.sleep(nanoseconds: 3_000_000_000)
-                if notice?.contains("cleared") == true { notice = nil }
+                if notice == .cacheCleared { notice = nil }
             }
         } else {
-            notice = "✗ dscacheutil failed"
+            notice = .cacheFlushFailed
         }
     }
 
@@ -574,7 +609,7 @@ struct SettingsView: View {
             Divider()
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text(state.settingsSection.rawValue.uppercased())
+                    Text(LocalizedStringKey(state.settingsSection.titleKey))
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundColor(.secondary)
                         .kerning(1.2)
@@ -595,7 +630,8 @@ struct SettingsView: View {
         .frame(minWidth: 680, minHeight: 470)
         // Sets the window title so NetworkState can find and raise this window
         // via NSApp.windows — SwiftUI doesn't expose scene windows directly.
-        .navigationTitle("Settings")
+        // The localized title must match NetworkState.settingsWindow()'s lookup.
+        .navigationTitle(LocalizedStringKey("window.settings.title"))
         .onDisappear { state.settingsOpen = false }
     }
 
@@ -605,7 +641,7 @@ struct SettingsView: View {
                 Button { state.settingsSection = section } label: {
                     HStack(spacing: 10) {
                         chip(for: section)
-                        Text(section.rawValue).font(.system(size: 13, weight: .medium))
+                        Text(LocalizedStringKey(section.titleKey)).font(.system(size: 13, weight: .medium))
                             .foregroundColor(state.settingsSection == section ? .white : .primary)
                         Spacer()
                     }
@@ -623,8 +659,10 @@ struct SettingsView: View {
                 )
                 // Side margins so the selection pill never touches sidebar edges
                 .padding(.horizontal, 8)
+                // Identifier stays English (rawValue-derived) so a11y tooling and
+                // tests are locale-independent; the label is localized.
                 .accessibilityIdentifier("settings-sidebar-" + section.rawValue.lowercased().replacingOccurrences(of: " ", with: "-"))
-                .accessibilityLabel(section.rawValue)
+                .accessibilityLabel(Text(LocalizedStringKey(section.titleKey)))
             }
             Spacer()
         }
@@ -684,8 +722,8 @@ struct GeneralPaneView: View {
         VStack(alignment: .leading, spacing: 8) {
             card {
                 settingRow(
-                    title: "Start at login",
-                    subtitle: "Open DNS Swap automatically when you log in"
+                    titleKey: "general.startAtLogin.title",
+                    subtitleKey: "general.startAtLogin.subtitle"
                 ) { toggle }
             }
 
@@ -693,24 +731,24 @@ struct GeneralPaneView: View {
                 Text(err).font(.system(size: 10)).foregroundColor(.red)
             }
 
-            Text("Adds DNS Swap to System Settings → General → Login Items. No extra permission needed — the app registers itself.")
+            Text(LocalizedStringKey("general.loginItemsNote"))
                 .font(.system(size: 10)).foregroundColor(.secondary)
                 .onAppear { loginItems.syncOnAppear() }
 
             Divider()
 
-            sectionHeader("Onboarding")
+            sectionHeader(LocalizedStringKey("general.section.onboarding"))
 
             card {
                 settingRow(
-                    title: "First-run welcome",
-                    subtitle: "Show the onboarding window again"
+                    titleKey: "general.firstRunWelcome.title",
+                    subtitleKey: "general.firstRunWelcome.subtitle"
                 ) {
                     if didResetOnboarding {
                         HStack(spacing: 6) {
                             Image(systemName: "checkmark.circle.fill")
                                 .foregroundColor(Self.accent)
-                            Text("Will appear on next launch")
+                            Text(LocalizedStringKey("general.willAppearNextLaunch"))
                                 .font(.system(size: 12))
                                 .foregroundColor(.secondary)
                         }
@@ -722,22 +760,22 @@ struct GeneralPaneView: View {
 
             Divider()
 
-            sectionHeader("Updates")
+            sectionHeader(LocalizedStringKey("general.section.updates"))
 
             card {
                 settingRow(
-                    title: "Automatic updates",
-                    subtitle: "Check for new versions in the background"
+                    titleKey: "general.automaticUpdates.title",
+                    subtitleKey: "general.automaticUpdates.subtitle"
                 ) { autoToggle }
                 Divider()
                 settingRow(
-                    title: "Current version",
-                    subtitle: currentVersion
+                    titleKey: "general.currentVersion.title",
+                    subtitleView: Text(currentVersion)
                 ) { checkNowButton }
             }
 
             if UpdateManager.isHomebrewInstall {
-                Text("Installed via Homebrew — updates are managed by Homebrew. Run `brew upgrade` to update.")
+                Text(LocalizedStringKey("general.homebrewNote"))
                     .font(.system(size: 10))
                     .foregroundColor(.secondary)
             }
@@ -745,8 +783,8 @@ struct GeneralPaneView: View {
     }
 
     /// Small uppercase section header, matching the menu/pane style.
-    private func sectionHeader(_ title: String) -> some View {
-        Text(title.uppercased())
+    private func sectionHeader(_ title: LocalizedStringKey) -> some View {
+        Text(title)
             .font(.system(size: 10, weight: .semibold))
             .foregroundColor(.secondary)
             .kerning(1.2)
@@ -761,7 +799,7 @@ struct GeneralPaneView: View {
         .toggleStyle(.switch)
         .tint(Self.accent)
         .accessibilityIdentifier("general-start-at-login")
-        .accessibilityLabel("Start at login")
+        .accessibilityLabel(loc("general.startAtLogin.title"))
     }
 
     /// Automatic Updates switch. Persists the preference and mirrors it into
@@ -777,18 +815,18 @@ struct GeneralPaneView: View {
             .onAppear { UpdateManager.shared.setAutomaticChecks(automaticUpdates) }
             .disabled(UpdateManager.isHomebrewInstall)
             .accessibilityIdentifier("general-automatic-updates")
-            .accessibilityLabel("Automatic updates")
+            .accessibilityLabel(loc("general.automaticUpdates.title"))
     }
 
     /// "Check Now" — runs a Sparkle update check (menu equivalent: Check for
     /// Updates…). Checks the built-in appcast feed; see README → Updates.
     /// Styled as a filled accent pill to match the reference.
     private var checkNowButton: some View {
-        Button("Check Now") { UpdateManager.shared.checkForUpdates() }
+        Button(loc("general.checkNow")) { UpdateManager.shared.checkForUpdates() }
             .buttonStyle(.plain)
             .disabled(UpdateManager.isHomebrewInstall)
             .accessibilityIdentifier("general-check-now")
-            .accessibilityLabel("Check Now")
+            .accessibilityLabel(loc("general.checkNow"))
             .font(.system(size: 12, weight: .medium))
             .foregroundColor(Self.accent)
             .padding(.horizontal, 10)
@@ -800,13 +838,13 @@ struct GeneralPaneView: View {
     /// already clear is a harmless no-op that re-arms the wizard; the welcome
     /// window then opens automatically at next launch (see AppDelegate's hook).
     private var resetOnboardingButton: some View {
-        Button("Reset") {
+        Button(loc("general.resetOnboarding")) {
             UserDefaults.standard.removeObject(forKey: OnboardingKeys.done)
             didResetOnboarding = true
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("general-reset-onboarding")
-        .accessibilityLabel("Reset onboarding")
+        .accessibilityLabel(loc("general.resetOnboarding.label"))
         .font(.system(size: 12, weight: .medium))
         .foregroundColor(Self.accent)
         .padding(.horizontal, 10)
@@ -815,15 +853,28 @@ struct GeneralPaneView: View {
     }
 
     /// A settings row in the Forel style: bold title, gray subtitle, trailing control.
-    private func settingRow(
-        title: String,
-        subtitle: String,
-        @ViewBuilder trailing: () -> some View
-    ) -> some View {
+    /// Key-based variant: title and subtitle come from Localizable.strings.
+    private func settingRow(titleKey: String, subtitleKey: String? = nil,
+                            @ViewBuilder trailing: () -> some View) -> some View {
+        row(title: Text(LocalizedStringKey(titleKey)).font(.system(size: 13, weight: .semibold)),
+            subtitle: subtitleKey.map { Text(LocalizedStringKey($0)).font(.system(size: 10)).foregroundColor(.secondary) },
+            trailing: trailing)
+    }
+
+    /// View-builder variant for rows whose subtitle is dynamic (e.g. version).
+    private func settingRow(titleKey: String, subtitleView: Text,
+                            @ViewBuilder trailing: () -> some View) -> some View {
+        row(title: Text(LocalizedStringKey(titleKey)).font(.system(size: 13, weight: .semibold)),
+            subtitle: subtitleView,
+            trailing: trailing)
+    }
+
+    private func row(title: Text, subtitle: Text?,
+                     @ViewBuilder trailing: () -> some View) -> some View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.system(size: 13, weight: .semibold))
-                Text(subtitle).font(.system(size: 10)).foregroundColor(.secondary)
+                title
+                if let subtitle { subtitle }
             }
             Spacer()
             trailing()
@@ -935,7 +986,7 @@ final class LoginItemsModel: ObservableObject {
             if enabled { try SMAppService.mainApp.register() }
             else { try SMAppService.mainApp.unregister() }
         } catch {
-            errorMessage = enabled ? "Couldn't register the login item." : "Couldn't remove the login item."
+            errorMessage = enabled ? loc("general.loginItemRegisterFailed") : loc("general.loginItemRemoveFailed")
             return
         }
         errorMessage = nil
@@ -972,14 +1023,14 @@ struct ManagePaneView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("Custom DNS Entries").font(.system(size: 13, weight: .semibold))
+                Text(LocalizedStringKey("manage.title")).font(.system(size: 13, weight: .semibold))
                 Spacer()
-                Button(showAddForm ? "Cancel" : "+ Add Entry") {
+                Button(showAddForm ? loc("manage.cancel") : loc("manage.addEntry")) {
                     if showAddForm { reset(); showAddForm = false } else { showAddForm = true }
                 }
                 .buttonStyle(.plain).foregroundColor(.accentColor)
                 .accessibilityIdentifier(showAddForm ? "manage-cancel-form" : "manage-add-entry")
-                .accessibilityLabel(showAddForm ? "Cancel" : "+ Add Entry")
+                .accessibilityLabel(showAddForm ? loc("manage.cancel") : loc("manage.addEntry"))
             }
 
             if showAddForm {
@@ -987,7 +1038,7 @@ struct ManagePaneView: View {
             }
 
             if state.customProfiles.isEmpty && !showAddForm {
-                Text("No custom entries yet. Click \"+ Add Entry\" to create one.")
+                Text(String(format: loc("manage.emptyList"), loc("manage.addEntry")))
                     .font(.system(size: 11)).foregroundColor(.secondary)
             } else {
                 listCard
@@ -997,28 +1048,28 @@ struct ManagePaneView: View {
 
     private var addCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("New Custom DNS Entry").font(.system(size: 12, weight: .semibold))
-            TextField("Entry name", text: $name).textFieldStyle(.roundedBorder)
+            Text(LocalizedStringKey("manage.formTitle")).font(.system(size: 12, weight: .semibold))
+            TextField(LocalizedStringKey("manage.namePlaceholder"), text: $name).textFieldStyle(.roundedBorder)
                 .accessibilityIdentifier("manage-name-field")
-                .accessibilityLabel("Entry name")
+                .accessibilityLabel(loc("manage.nameLabel"))
             HStack {
-                Text("Primary:").font(.system(size: 11))
-                TextField("e.g. 9.9.9.9", text: $primary).textFieldStyle(.roundedBorder)
+                Text(LocalizedStringKey("manage.primaryLabel")).font(.system(size: 11))
+                TextField(LocalizedStringKey("manage.primaryPlaceholder"), text: $primary).textFieldStyle(.roundedBorder)
                     .accessibilityIdentifier("manage-primary-field")
-                    .accessibilityLabel("Primary DNS server")
+                    .accessibilityLabel(loc("manage.primaryFieldLabel"))
             }
             HStack {
-                Text("Fallback (optional):").font(.system(size: 11))
-                TextField("e.g. 149.112.112.112", text: $secondary).textFieldStyle(.roundedBorder)
+                Text(LocalizedStringKey("manage.secondaryLabel")).font(.system(size: 11))
+                TextField(LocalizedStringKey("manage.secondaryPlaceholder"), text: $secondary).textFieldStyle(.roundedBorder)
                     .accessibilityIdentifier("manage-secondary-field")
-                    .accessibilityLabel("Fallback DNS server (optional)")
+                    .accessibilityLabel(loc("manage.secondaryFieldLabel"))
             }
             if let err = errorMsg {
                 Text(err).font(.system(size: 11)).foregroundColor(.red)
             }
             HStack {
-                Button("Save") {
-                    guard isValid else { errorMsg = "Enter a name and valid IPv4 addresses."; return }
+                Button(loc("manage.save")) {
+                    guard isValid else { errorMsg = loc("manage.validationError"); return }
                     var servers = [primary]
                     if !secondary.isEmpty { servers.append(secondary) }
                     state.addCustom(name: name.trimmingCharacters(in: .whitespaces), servers: servers) { err in
@@ -1027,7 +1078,7 @@ struct ManagePaneView: View {
                 }
                 .disabled(!isValid)
                 .accessibilityIdentifier("manage-save")
-                .accessibilityLabel("Save")
+                .accessibilityLabel(loc("manage.save"))
             }
         }
         .padding(14)
@@ -1041,11 +1092,11 @@ struct ManagePaneView: View {
                     Button { state.moveCustom(idx, by: -1) } label: { Image(systemName: "chevron.up") }
                         .buttonStyle(.plain).disabled(idx == 0).foregroundColor(.secondary)
                         .accessibilityIdentifier("manage-move-up-\(idx)")
-                        .accessibilityLabel("Move up")
+                        .accessibilityLabel(loc("manage.moveUp"))
                     Button { state.moveCustom(idx, by: 1) } label: { Image(systemName: "chevron.down") }
                         .buttonStyle(.plain).disabled(idx == state.customProfiles.count - 1).foregroundColor(.secondary)
                         .accessibilityIdentifier("manage-move-down-\(idx)")
-                        .accessibilityLabel("Move down")
+                        .accessibilityLabel(loc("manage.moveDown"))
                     VStack(alignment: .leading, spacing: 2) {
                         Text(profile.name).font(.system(size: 12, weight: .medium))
                         Text(profile.servers.joined(separator: ", ")).font(.system(size: 10)).foregroundColor(.secondary)
@@ -1054,7 +1105,7 @@ struct ManagePaneView: View {
                     Button { state.deleteCustom(profile) } label: { Image(systemName: "trash") }
                         .buttonStyle(.plain).foregroundColor(.red)
                         .accessibilityIdentifier("manage-delete-\(idx)")
-                        .accessibilityLabel("Delete \(profile.name)")
+                        .accessibilityLabel(String(format: loc("manage.delete"), profile.name))
                 }
                 .padding(.horizontal, 12).padding(.vertical, 8)
                 Divider()
@@ -1075,25 +1126,25 @@ struct AboutPaneView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            row("Version") { Text(versionString).font(.system(size: 12)) }
+            row(LocalizedStringKey("about.version")) { Text(versionString).font(.system(size: 12)) }
             Divider()
-            row("Build") { Text(buildString).font(.system(size: 12)) }
+            row(LocalizedStringKey("about.build")) { Text(buildString).font(.system(size: 12)) }
             Divider()
-            row("Copyright") { Text("© 2026 Scott Lindahl").font(.system(size: 12)).foregroundColor(.secondary) }
+            row(LocalizedStringKey("about.copyright")) { Text(loc("about.copyright")).font(.system(size: 12)).foregroundColor(.secondary) }
             Divider()
-            row("GitHub Repository") {
-                Button("github.com/skottles") {
+            row(LocalizedStringKey("about.githubRepository")) {
+                Button(loc("about.githubLink")) {
                     if let url = URL(string: "https://github.com/skottles") { NSWorkspace.shared.open(url) }
                 }
                 .buttonStyle(.plain).foregroundColor(Color(red: 0.16, green: 0.45, blue: 0.92))
                 .accessibilityIdentifier("about-github-link")
-                .accessibilityLabel("GitHub repository (github.com/skottles)")
+                .accessibilityLabel(loc("about.githubLinkLabel"))
             }
         }
         .background(RoundedRectangle(cornerRadius: 10).fill(Color(NSColor.controlBackgroundColor)))
     }
 
-    private func row(_ label: String, @ViewBuilder value: () -> some View) -> some View {
+    private func row(_ label: LocalizedStringKey, @ViewBuilder value: () -> some View) -> some View {
         HStack {
             Text(label).font(.system(size: 12))
             Spacer()
@@ -1165,29 +1216,39 @@ struct MenuContentView: View {
     private var statusText: String {
         if let profile = state.profileFor(location: state.currentLocation) {
             if profile.servers.isEmpty {
-                return "Active: \(profile.name) (DHCP)"
+                return String(format: loc("menu.status.activeDHCP"), profile.name)
             }
-            return "Active: \(profile.name) — \(profile.servers.joined(separator: ", "))"
+            return String(format: loc("menu.status.active"), profile.name,
+                           profile.servers.joined(separator: ", "))
         }
         if !state.knownLocations.isEmpty {
-            return "Custom location: \(state.currentLocation)"
+            return String(format: loc("menu.status.customLocation"), state.currentLocation)
         }
-        return "No locations found"
+        return loc("menu.status.noLocations")
     }
 
     /// Small uppercase section header, matching the Settings pane style.
-    private func sectionHeader(_ title: String) -> some View {
-        Text(title.uppercased())
+    private func sectionHeader(_ title: LocalizedStringKey) -> some View {
+        Text(title)
             .font(.system(size: 10, weight: .semibold))
             .foregroundColor(.secondary)
             .kerning(1.2)
             .padding(.top, 4)
     }
 
+    /// Localized label for a menu notice (see NetworkState.MenuNotice).
+    private func noticeText(_ notice: NetworkState.MenuNotice) -> String {
+        switch notice {
+        case .cacheCleared:       return loc("menu.notice.cacheCleared")
+        case .cacheUnavailable:   return loc("menu.notice.cacheUnavailable")
+        case .cacheFlushFailed:   return loc("menu.notice.cacheFlushFailed")
+        }
+    }
+
     private var dnsSubtitle: String? {
         guard let profile = state.profileFor(location: state.currentLocation) else { return nil }
-        if profile.servers.isEmpty { return "DNS supplied by your router/DHCP." }
-        return "Expected: \(profile.servers.joined(separator: ", "))"
+        if profile.servers.isEmpty { return loc("menu.subtitle.dhcp") }
+        return String(format: loc("menu.subtitle.expected"), profile.servers.joined(separator: ", "))
     }
 
     var body: some View {
@@ -1198,7 +1259,7 @@ struct MenuContentView: View {
                 Text(sub).font(.system(size: 11)).foregroundColor(.secondary)
             }
             if state.needsSetup {
-                Text("⚠️ Run setup.sh first (once, with sudo).")
+                Text(LocalizedStringKey("menu.needsSetup"))
                     .font(.system(size: 11))
                     .foregroundColor(.yellow)
             }
@@ -1206,12 +1267,12 @@ struct MenuContentView: View {
                 Text(err).font(.system(size: 11)).foregroundColor(.red)
             }
             if let note = state.notice {
-                Text(note).font(.system(size: 11)).foregroundColor(.green)
+                Text(noticeText(note)).font(.system(size: 11)).foregroundColor(.green)
             }
 
             Divider()
 
-            sectionHeader("Built-in")
+            sectionHeader(LocalizedStringKey("menu.section.builtin"))
             ForEach(state.builtInMenuRows) { row in
                 Button(action: { state.select(location: row.locationName) }) {
                     Label {
@@ -1233,7 +1294,7 @@ struct MenuContentView: View {
             // Custom section is always shown; the Add item sits at the bottom
             // of the list once entries exist (and is the only row when empty).
             Divider()
-            sectionHeader("Custom")
+            sectionHeader(LocalizedStringKey("menu.section.custom"))
             ForEach(state.customMenuRows) { row in
                 Button(action: { state.select(location: row.locationName) }) {
                     Label {
@@ -1255,14 +1316,14 @@ struct MenuContentView: View {
                 state.openSettings(initialSection: .manage) { id in MenuBarLocator.openSettingsScene?(id) }
             }) {
                 Label {
-                    Text("Add Custom DNS…")
+                    Text(LocalizedStringKey("menu.addCustomDNS"))
                 } icon: {
                     Image(systemName: "plus.circle")
                         .foregroundColor(.secondary)
                 }
             }
             .accessibilityIdentifier("menu-add-custom-dns")
-            .accessibilityLabel("Add Custom DNS…")
+            .accessibilityLabel(loc("menu.addCustomDNS"))
 
             Divider()
 
@@ -1271,7 +1332,7 @@ struct MenuContentView: View {
                 state.openSettings { id in MenuBarLocator.openSettingsScene?(id) }
             }) {
                 Label {
-                    Text("Settings…")
+                    Text(LocalizedStringKey("menu.settings"))
                 } icon: {
                     Image(systemName: "gearshape")
                         .foregroundColor(.secondary)
@@ -1279,52 +1340,52 @@ struct MenuContentView: View {
             }
             .disabled(state.settingsButtonDisabled)
             .accessibilityIdentifier("menu-settings")
-            .accessibilityLabel("Settings…")
+            .accessibilityLabel(loc("menu.settings"))
 
             Button(action: { state.openNetworkSettings() }) {
                 Label {
-                    Text("Open macOS Network Settings…")
+                    Text(LocalizedStringKey("menu.openNetworkSettings"))
                 } icon: {
                     Image(systemName: "gearshape")
                         .foregroundColor(.secondary)
                 }
             }
             .accessibilityIdentifier("menu-open-network-settings")
-            .accessibilityLabel("Open macOS Network Settings…")
+            .accessibilityLabel(loc("menu.openNetworkSettings"))
 
             Button(action: { state.clearDNSCache() }) {
                 Label {
-                    Text("Clear DNS Cache")
+                    Text(LocalizedStringKey("menu.clearCache"))
                 } icon: {
                     Image(systemName: "arrow.clockwise.circle")
                         .foregroundColor(.secondary)
                 }
             }
             .accessibilityIdentifier("menu-clear-dns-cache")
-            .accessibilityLabel("Clear DNS Cache")
+            .accessibilityLabel(loc("menu.clearCache"))
 
             if !UpdateManager.isHomebrewInstall {
                 Button(action: { UpdateManager.shared.checkForUpdates() }) {
                     Label {
-                        Text("Check for Updates…")
+                        Text(LocalizedStringKey("menu.checkForUpdates"))
                     } icon: {
                         Image(systemName: "arrow.triangle.2.circlepath")
                             .foregroundColor(.secondary)
                     }
                 }
                 .accessibilityIdentifier("menu-check-for-updates")
-                .accessibilityLabel("Check for Updates…")
+                .accessibilityLabel(loc("menu.checkForUpdates"))
             }
 
             Divider()
 
             HStack(spacing: 24) {
-                Button("Refresh") { state.refresh() }
+                Button(loc("menu.refresh")) { state.refresh() }
                     .accessibilityIdentifier("menu-refresh")
-                    .accessibilityLabel("Refresh")
-                Button("Quit") { NSApplication.shared.terminate(nil) }
+                    .accessibilityLabel(loc("menu.refresh"))
+                Button(loc("menu.quit")) { NSApplication.shared.terminate(nil) }
                     .accessibilityIdentifier("menu-quit")
-                    .accessibilityLabel("Quit")
+                    .accessibilityLabel(loc("menu.quit"))
             }
             .font(.system(size: 11))
         }
@@ -1565,12 +1626,13 @@ enum OnboardingKeys {
     static let done = "dnsswap.onboardingCompleted"
 }
 
-/// One step of the first-run wizard. Body paragraphs are placeholder copy;
-/// refine later without touching layout code.
+/// One step of the first-run wizard. Title/subtitle/body are semantic keys
+/// into Localizable.strings (see locales/); refine translations there without
+/// touching layout code.
 struct OnboardingStep {
-    let title: String
-    let subtitle: String
-    let body: [String]
+    let titleKey: String
+    let subtitleKey: String
+    let bodyKeys: [String]
     /// Optional screenshot shown as the step artwork (bundled as
     /// `onboard-<name>.png` in Resources); falls back to the app icon.
     var screenshotName: String? = nil
@@ -1591,19 +1653,16 @@ struct OnboardHeightKey: PreferenceKey {
 /// 1) Next · 2) Previous+Next · 3) Previous+Next · 4) Previous+End.
 struct OnboardingView: View {
     private static let steps: [OnboardingStep] = [
-        .init(title: "Welcome to DNS Swap", subtitle: "Created by Scott Lindahl",
-              body: ["DNS Swap is a quick way to switch your Mac's DNS between DHCP, home servers like Pi-hole, and public resolvers such as Quad9 or Cloudflare.",
-                     "It only takes a few short steps. Click Next to get started."]),
-        .init(title: "How do I find DNS Swap?",
-              subtitle: "DNS Swap lives in the macOS menu bar at the top of your screen.",
-              body: ["DNS Swap is preconfigured with several popular DNS servers. Selecting one of them in the menu will quickly change your DNS endpoint. In addition, it can be configured with any external or local DNS endpoints such as Pi-Hole. To add a new DNS profile, just select \"Add Custom DNS...\" from the menu."],
+        .init(titleKey: "onboarding.step1.title", subtitleKey: "onboarding.step1.subtitle",
+              bodyKeys: ["onboarding.step1.body1", "onboarding.step1.body2"]),
+        .init(titleKey: "onboarding.step2.title", subtitleKey: "onboarding.step2.subtitle",
+              bodyKeys: ["onboarding.step2.body"],
               screenshotName: "onboard-04-menu"),
-        .init(title: "Adding Custom Profiles is Easy", subtitle: "Create your own DNS profile in a few clicks.",
-              body: ["After selecting \"Add Custom DNS...\" from the menu, enter the primary and secondary DNS endpoints and give it any name. Pressing save will prompt you to enter your local credentials. Once this is complete, the new endpoint will be added to the list, selected, and your mac will be using the new DNS server."],
+        .init(titleKey: "onboarding.step3.title", subtitleKey: "onboarding.step3.subtitle",
+              bodyKeys: ["onboarding.step3.body"],
               screenshotName: "onboard-05-settings-auth"),
-        .init(title: "Thanks for using DNS Swap", subtitle: "Free, open source, and built with care.",
-              body: ["If you find it useful and stable, a quick note on GitHub would be appreciated. Thank you!",
-                     "Questions or issues? Open an issue at github.com/skottles."],
+        .init(titleKey: "onboarding.step4.title", subtitleKey: "onboarding.step4.subtitle",
+              bodyKeys: ["onboarding.step4.body1", "onboarding.step4.body2"],
               screenshotName: "onboard-06-custom-active"),
     ]
 
@@ -1636,17 +1695,17 @@ struct OnboardingView: View {
                         .cornerRadius(10)
                         .shadow(color: .black.opacity(0.18), radius: 3, y: 2)
                         .accessibilityIdentifier("onboarding-artwork")
-                        .accessibilityLabel("Step screenshot")
+                        .accessibilityLabel(loc("onboarding.artworkScreenshot"))
                 } else {
                     iconView(size: 150)
                         .frame(width: 150, height: 150)
                         .accessibilityIdentifier("onboarding-artwork")
-                        .accessibilityLabel("DNS Swap icon")
+                        .accessibilityLabel(loc("onboarding.artworkIcon"))
                 }
-                Text(Self.steps[step].title)
+                Text(LocalizedStringKey(Self.steps[step].titleKey))
                     .font(.system(size: 26, weight: .semibold))
                     .accessibilityIdentifier("onboarding-title")
-                Text(Self.steps[step].subtitle)
+                Text(LocalizedStringKey(Self.steps[step].subtitleKey))
                     .font(.system(size: 13))
                     .foregroundColor(.secondary)
                     .accessibilityIdentifier("onboarding-subtitle")
@@ -1662,8 +1721,8 @@ struct OnboardingView: View {
             // of scrolling. Steps without paragraphs but with an action
             // button get the button centered here (Amphetamine style).
             VStack(alignment: .leading, spacing: 16) {
-                ForEach(Self.steps[step].body, id: \.self) { paragraph in
-                    bodyParagraph(paragraph)
+                ForEach(Self.steps[step].bodyKeys, id: \.self) { key in
+                    bodyParagraph(loc(key))
                 }
             }
             .padding(.horizontal, 40)
@@ -1671,10 +1730,10 @@ struct OnboardingView: View {
 
             // Footer bar: checkbox left, step buttons right
             HStack {
-                Toggle("Don't show this window again", isOn: $dontShowAgain)
+                Toggle(LocalizedStringKey("onboarding.dontShowAgain"), isOn: $dontShowAgain)
                     .font(.system(size: 12))
                     .accessibilityIdentifier("onboarding-dont-show-again")
-                    .accessibilityLabel("Don't show this window again")
+                    .accessibilityLabel(loc("onboarding.dontShowAgain"))
                     .onChange(of: dontShowAgain) { newValue in
                         // Persist both directions: checking suppresses future
                         // launches, unchecking re-enables them.
@@ -1682,13 +1741,13 @@ struct OnboardingView: View {
                     }
                 Spacer()
                 if step > 0 {
-                    Button("Previous") { prev() }
+                    Button(loc("onboarding.previous")) { prev() }
                         .accessibilityIdentifier("onboarding-previous")
-                        .accessibilityLabel("Previous")
+                        .accessibilityLabel(loc("onboarding.previous"))
                 }
-                Button(isLast ? "End" : "Next") { isLast ? finish() : next() }
+                Button(isLast ? loc("onboarding.end") : loc("onboarding.next")) { isLast ? finish() : next() }
                     .accessibilityIdentifier(isLast ? "onboarding-end" : "onboarding-next")
-                    .accessibilityLabel(isLast ? "End" : "Next")
+                    .accessibilityLabel(isLast ? loc("onboarding.end") : loc("onboarding.next"))
             }
             .padding(.horizontal, 24)
             .padding(.vertical, 12)
@@ -1748,7 +1807,7 @@ struct OnboardingView: View {
     /// reports from 2026-12-14), so we orderOut and reuse the window if it's
     /// ever needed again.
     private func closeWindow() {
-        NSApp.windows.first(where: { $0.title == "Welcome" })?.orderOut(nil)
+        NSApp.windows.first(where: { $0.title == loc("window.welcome.title") })?.orderOut(nil)
     }
 
     /// The app icon artwork, used as the step illustration.
@@ -1864,7 +1923,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private static func openOnboardingWindow() {
         // Reuse an existing hidden welcome window if one is around (defensive;
         // the delegate normally fires once per launch).
-        if let existing = NSApp.windows.first(where: { $0.title == "Welcome" }) {
+        if let existing = NSApp.windows.first(where: { $0.title == loc("window.welcome.title") }) {
             existing.orderFront(nil)
             return
         }
@@ -1876,7 +1935,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             contentRect: NSRect(x: 0, y: 0, width: 680, height: 520),
             styleMask: [.titled, .closable, .miniaturizable],
             backing: .buffered, defer: false)
-        window.title = "Welcome" // closeWindow()/reuse lookup match on this title
+        window.title = loc("window.welcome.title") // closeWindow()/reuse lookup match on this title
         window.contentViewController = NSHostingController(rootView: OnboardingView(onStepChanged: { _ in
             Self.resizeWelcome(window)
         }))

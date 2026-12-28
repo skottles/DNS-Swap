@@ -53,6 +53,16 @@ for f in assets/onboarding/*.png; do
     cp "$f" "$APP/Contents/Resources/onboard-$(basename "$f")"
 done
 
+# Localization: en/es .lproj folders with Localizable.strings. SwiftUI views
+# reference semantic keys via Text(LocalizedStringKey("key")); AppKit-side
+# strings (window titles, interpolated errors) use NSLocalizedString.
+# A missing key falls back to the key itself, so keep both files in sync.
+# NOTE: Bundle only recognizes <lang>.lproj directories directly under
+# Contents/Resources/ — they must NOT be nested inside another folder.
+for lang in en es; do
+    cp -R "locales/$lang.lproj" "$APP/Contents/Resources/"
+done
+
 # --- Sparkle update framework -------------------------------------------------
 # Pinned prebuilt universal binary from Sparkle's SPM distribution. Cached in
 # .sparkle-cache (gitignored) so repeat builds work offline; delete the cache

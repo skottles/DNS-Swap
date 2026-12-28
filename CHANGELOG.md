@@ -4,6 +4,12 @@ All notable changes to DNS Swap are documented in this file.
 
 ## [Unreleased]
 
+- Added English and Spanish localization. All user-facing UI strings (menu,
+  Settings panes, onboarding, errors) are now translated; switch languages in
+  System Settings → General → Language & Region and relaunch the app.
+  Built-in profile names are intentionally not localized (they are brand
+  names and must match their macOS Network Location names exactly).
+
 ## [1.0.145](https://github.com/skottles/DNS-Swap/releases/tag/v1.0.145) — 2026-12-27
 
 Initial official release.

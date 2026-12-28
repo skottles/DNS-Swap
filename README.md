@@ -12,6 +12,14 @@ DNS Swap is a native macOS menu bar app for quickly switching Domain Name System
 
 **Background:** Changing the DNS endpoint on macOS is pretty straightforward and easy with one caveat - it maintains the DNS entry no matter what network the computer is connected to. For people that connect to their own DNS server (example: Pi-Hole), it maintains that local address when the DNS is managed at the device level. This menu bar app allows you to quickly connect to another endpoint while away from the local network.
 
+## Languages
+
+DNS Swap is available in **English** and **Spanish**. The app follows your
+Mac's preferred language — change it in **System Settings → General → Language
+& Region**, then relaunch DNS Swap. Translations live in `locales/` (see
+`build.sh`); a missing string falls back to English, so new languages only
+need a new `.lproj/Localizable.strings` file.
+
 ## Screenshots
 
 <img src="assets/onboarding/04-menu.png" alt="DNS Swap menu bar menu showing the available profiles" width="560">
