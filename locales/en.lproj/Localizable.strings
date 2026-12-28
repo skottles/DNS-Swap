@@ -88,10 +88,10 @@
 "onboarding.step1.body2" = "It only takes a few short steps. Click Next to get started.";
 "onboarding.step2.title" = "How do I find DNS Swap?";
 "onboarding.step2.subtitle" = "DNS Swap lives in the macOS menu bar at the top of your screen.";
-"onboarding.step2.body" = "DNS Swap is preconfigured with several popular DNS servers. Selecting one of them in the menu will quickly change your DNS endpoint. In addition, it can be configured with any external or local DNS endpoints such as Pi-Hole. To add a new DNS profile, just select \"Add Custom DNS...\" from the menu.";
+"onboarding.step2.body" = "DNS Swap is preconfigured with several popular DNS servers. Selecting one of them in the menu will quickly change your DNS endpoint. In addition, it can be configured with any external or local DNS endpoints such as Pi-Hole. To add a new DNS profile, just select \"Add Custom DNS…\" from the menu.";
 "onboarding.step3.title" = "Adding Custom Profiles is Easy";
 "onboarding.step3.subtitle" = "Create your own DNS profile in a few clicks.";
-"onboarding.step3.body" = "After selecting \"Add Custom DNS...\" from the menu, enter the primary and secondary DNS endpoints and give it any name. Pressing save will prompt you to enter your local credentials. Once this is complete, the new endpoint will be added to the list, selected, and your mac will be using the new DNS server.";
+"onboarding.step3.body" = "After selecting \"Add Custom DNS…\" from the menu, enter the primary and secondary DNS endpoints and give it any name. Pressing save will prompt you to enter your local credentials. Once this is complete, the new endpoint will be added to the list, selected, and your mac will be using the new DNS server.";
 "onboarding.step4.title" = "Thanks for using DNS Swap";
 "onboarding.step4.subtitle" = "Free, open source, and built with care.";
 "onboarding.step4.body1" = "If you find it useful and stable, a quick note on GitHub would be appreciated. Thank you!";

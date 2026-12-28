@@ -155,8 +155,15 @@ enum SettingsSection: String, CaseIterable, Identifiable {
 
     /// Localized pane name. `rawValue` stays English because it feeds
     /// accessibility identifiers (settings-sidebar-*) and a11y tooling, which
-    /// must remain stable across languages.
-    var titleKey: String { "settings.sidebar.\(rawValue.lowercased())" }
+    /// must remain stable across languages. Keys are explicit — they cannot
+    /// be derived from `rawValue`, which contains spaces for some panes.
+    var titleKey: String {
+        switch self {
+        case .general: return "settings.sidebar.general"
+        case .manage:  return "settings.sidebar.manage"
+        case .about:   return "settings.sidebar.about"
+        }
+    }
 }
 
 @MainActor
