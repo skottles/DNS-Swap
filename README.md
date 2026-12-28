@@ -1,6 +1,16 @@
 # DNS Swap
 
-A native macOS menu bar app for switching Wi-Fi DNS between:
+DNS Swap is a native macOS menu bar app for quickly switching Domain Name System endpoints. Built-in profiles include Quad9, Google, Cloudflare, AdGuard, OpenDNS, DNS4EU, and NextDNS. It also supports adding your own profiles of your choice.
+
+**Background:** Changing the DNS endpoint on macOS is pretty straightforward and easy with one caveat - it maintains the DNS entry no matter what network the computer is connected to. For people that connect to their own DNS server (example: Pi-Hole), it maintains that local address when the DNS is managed at the device level. This menu bar app allows you to quickly connect to another endpoint while away from the local network.
+
+## Screenshots
+
+![DNS Swap menu bar menu showing the available profiles](assets/onboarding/04-menu.png)
+
+![macOS authorization dialog shown when saving a custom DNS entry](assets/onboarding/05-settings-auth.png)
+
+**Built-in profiles include:**
 
 - **DHCP Default** — no manual DNS; your router supplies it
 - **Quad9** — `9.9.9.9`, `149.112.112.112`
@@ -13,19 +23,6 @@ A native macOS menu bar app for switching Wi-Fi DNS between:
 
 **IPv4 only.** Profiles configure IPv4 DNS addresses; this app does not manage
 IPv6 DNS.
-
-## System Requirements
-
-- **macOS 13.0 Ventura or later** (the app's minimum deployment target).
-- **Apple Silicon Mac** for the prebuilt bundle (arm64). Intel Macs can build
-  their own copy with `./build.sh`, which targets the host architecture.
-- Building from source needs **Xcode Command Line Tools** (`swiftc` +
-  `codesign`); install with `xcode-select --install` if missing.
-- An admin password is needed **once** for `setup.sh`, and once per custom
-  profile when creating/updating its Network Location. After that the app runs
-  entirely without elevation (Network Locations are user-level).
-- **Tested on:** M4 MacBook Pro running macOS 26.6.2 (Tahoe). Other Macs and
-  macOS versions are untested but should work via `./build.sh`.
 
 ## Custom DNS profiles
 
@@ -63,6 +60,40 @@ sudo bash setup.sh --sync-custom
 set DNS, verify), removes any previously synced location no longer in your
 custom list, and restores your original location afterwards. It does **not**
 touch the built-in profiles.
+
+## Onboarding
+
+A four-step welcome window shows on first launch; the artwork is the app icon
+and the copy is placeholder text for now. Checking **Don't show this window
+again** — or finishing with End — marks it as seen so it won't appear next
+launch. To reset, use the **Reset** button in Settings → General, or run:
+`defaults delete com.skottles.dnsswap dnsswap.onboardingCompleted`.
+
+## First launch (Gatekeeper)
+
+DNS Swap is distributed **ad-hoc signed** and is not notarized by Apple, so on
+first launch macOS may warn that it "cannot be opened because the developer
+cannot be verified." To open it anyway:
+
+1. Right-click (or Control-click) the app in Finder.
+2. Choose **Open** from the context menu.
+3. Confirm **Open** in the security dialog.
+
+macOS remembers your choice, so the app opens normally thereafter. For full
+details, see Apple's guide: [Open a Mac app from an unknown developer](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac).
+
+## System Requirements
+
+- **macOS 13.0 Ventura or later** (the app's minimum deployment target).
+- **Apple Silicon Mac** for the prebuilt bundle (arm64). Intel Macs can build
+  their own copy with `./build.sh`, which targets the host architecture.
+- Building from source needs **Xcode Command Line Tools** (`swiftc` +
+  `codesign`); install with `xcode-select --install` if missing.
+- An admin password is needed **once** for `setup.sh`, and once per custom
+  profile when creating/updating its Network Location. After that the app runs
+  entirely without elevation (Network Locations are user-level).
+- **Tested on:** M4 MacBook Pro running macOS 26.6.2 (Tahoe). Other Macs and
+  macOS versions are untested but should work via `./build.sh`.
 
 ## How it works (no sudo after setup)
 
@@ -110,14 +141,6 @@ Settings…** item (jumps straight to System Settings → Network), a **Check fo
 Updates…** item, and Refresh/Quit buttons.
 Menu bar icon: a pre-rendered template PNG (`assets/icon-template.png`) that
 macOS recolors automatically — black on light menu bars, white on dark ones.
-
-## Onboarding
-
-A four-step welcome window shows on first launch; the artwork is the app icon
-and the copy is placeholder text for now. Checking **Don't show this window
-again** — or finishing with End — marks it as seen so it won't appear next
-launch. To reset, use the **Reset** button in Settings → General, or run:
-`defaults delete com.skottles.dnsswap dnsswap.onboardingCompleted`.
 
 ## Updates
 
@@ -182,16 +205,6 @@ appcast):
 defaults write com.skottles.dnsswap dnsswap.updateFeedURL https://example.com/appcast.xml
 defaults delete com.skottles.dnsswap dnsswap.updateFeedURL   # remove the override
 ```
-
-## Credits
-
-- Menu bar and app icon glyph: ["DNS" icon](https://iconoir.com/icons/dns) by
-  [Iconoir](https://iconoir.com/), used under the MIT license.
-- Settings sidebar glyphs (white-on-transparent renders baked into the colored
-  chips): [Settings](https://iconoir.com/icons/settings),
-  [Line space](https://iconoir.com/icons/line-space) and
-  [Info circle](https://iconoir.com/icons/info-circle) icons by
-  [Iconoir](https://iconoir.com/), used under the MIT license.
 
 ## License
 
