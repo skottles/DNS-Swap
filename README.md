@@ -6,6 +6,7 @@
 [![Issues][issues-shield]][issues-url]
 [![License][license-shield]][license-url]
 [![LinkedIn][linkedin-shield]][linkedin-url]
+<a href="http://www.buymeacoffee.com/skottles"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="48"></a>
 
 DNS Swap is a native macOS menu bar app for quickly switching Domain Name System endpoints. Built-in profiles include Quad9, Google, Cloudflare, AdGuard, OpenDNS, DNS4EU, and NextDNS. It also supports adding your own profiles of your choice.
 
