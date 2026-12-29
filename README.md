@@ -10,7 +10,7 @@
 
 DNS Swap is a native macOS menu bar app for quickly switching Domain Name System endpoints. Built-in profiles include Quad9, Google, Cloudflare, AdGuard, OpenDNS, DNS4EU, and NextDNS. It also supports adding your own profiles of your choice.
 
-**Background:** Changing the DNS endpoint on macOS is pretty straightforward and easy with one caveat - it maintains the DNS entry no matter what network the computer is connected to. For people that connect to their own DNS server (example: Pi-Hole), it maintains that local address when the DNS is managed at the device level. This menu bar app allows you to quickly connect to another endpoint while away from the local network.
+**Background:** Changing the DNS endpoint on macOS is pretty straightforward and easy with one caveat - it maintains the DNS entry no matter what network the computer is connected to. For people that connect to their own DNS server (example: Pi-Hole), that can cause an issue if the DNS is managed at the device level instead of at the router level. When the computer leaves the local network it will still be looking for that local DNS server, which won't resolve correctly. This menu bar app allows you to quickly connect to another DNS endpoint while away from the local network.
 
 ## Languages
 
