@@ -1,0 +1,109 @@
+/* DNS Swap — Russian (ru) strings.
+   Keys match ../en.lproj/Localizable.strings. */
+
+/* Window titles */
+"window.settings.title" = "Настройки";
+"window.welcome.title" = "Добро пожаловать";
+
+/* Menu bar dropdown */
+"menu.status.activeDHCP" = "Активно: %@ (DHCP)";
+"menu.status.active" = "Активно: %@ — %@";
+"menu.status.customLocation" = "Пользовательское местоположение: %@";
+"menu.status.noLocations" = "Местоположения не найдены";
+"menu.subtitle.dhcp" = "DNS выдаётся вашим роутером/DHCP.";
+"menu.subtitle.expected" = "Ожидаемый: %@";
+"menu.needsSetup" = "⚠️ Сначала выполните setup.sh (один раз, с sudo).";
+"menu.section.builtin" = "Встроенные";
+"menu.section.custom" = "Пользовательские";
+"menu.addCustomDNS" = "Добавить свой DNS…";
+"menu.settings" = "Настройки…";
+"menu.openNetworkSettings" = "Открыть настройки сети macOS…";
+"menu.clearCache" = "Очистить DNS-кэш";
+"menu.checkForUpdates" = "Проверить обновления…";
+"menu.refresh" = "Обновить";
+"menu.quit" = "Выход";
+"menu.notice.cacheCleared" = "✓ DNS-кэш очищен";
+"menu.notice.cacheUnavailable" = "✗ Не удалось запустить dscacheutil";
+"menu.notice.cacheFlushFailed" = "✗ dscacheutil завершился с ошибкой";
+
+/* Settings window */
+"settings.sidebar.general" = "Общие";
+"settings.sidebar.manage" = "Управление DNS-записями";
+"settings.sidebar.about" = "О программе";
+
+/* Settings → General */
+"general.startAtLogin.title" = "Запускать при входе в систему";
+"general.startAtLogin.subtitle" = "Автоматически открывать DNS Swap при входе";
+"general.loginItemsNote" = "DNS Swap добавляется в «Системные настройки» → «Основные» → «Элементы входа». Дополнительные разрешения не нужны — приложение регистрирует себя само.";
+"general.section.onboarding" = "Начало работы";
+"general.firstRunWelcome.title" = "Приветствие при первом запуске";
+"general.firstRunWelcome.subtitle" = "Снова показать окно приветствия";
+"general.willAppearNextLaunch" = "Появится при следующем запуске";
+"general.resetOnboarding" = "Сбросить";
+"general.resetOnboarding.label" = "Сбросить начало работы";
+"general.section.updates" = "Обновления";
+"general.automaticUpdates.title" = "Автообновления";
+"general.automaticUpdates.subtitle" = "Проверять новые версии в фоне";
+"general.currentVersion.title" = "Текущая версия";
+"general.checkNow" = "Проверить сейчас";
+"general.homebrewNote" = "Установлено через Homebrew — обновления управляются Homebrew. Выполните `brew upgrade` для обновления.";
+"general.loginItemRegisterFailed" = "Не удалось зарегистрировать элемент входа.";
+"general.loginItemRemoveFailed" = "Не удалось удалить элемент входа.";
+
+/* Settings → Manage DNS Entries */
+"manage.title" = "Пользовательские DNS-записи";
+"manage.addEntry" = "+ Добавить запись";
+"manage.cancel" = "Отмена";
+"manage.emptyList" = "Пользовательских записей пока нет. Нажмите «%@», чтобы создать.";
+"manage.formTitle" = "Новая пользовательская DNS-запись";
+"manage.nameLabel" = "Имя записи";
+"manage.namePlaceholder" = "Имя записи";
+"manage.primaryLabel" = "Основной:";
+"manage.primaryFieldLabel" = "Основной DNS-сервер";
+"manage.primaryPlaceholder" = "например, 9.9.9.9";
+"manage.secondaryLabel" = "Резервный (необязательно):";
+"manage.secondaryFieldLabel" = "Резервный DNS-сервер (необязательно)";
+"manage.secondaryPlaceholder" = "например, 149.112.112.112";
+"manage.validationError" = "Введите имя и корректные IPv4-адреса.";
+"manage.save" = "Сохранить";
+"manage.moveUp" = "Вверх";
+"manage.moveDown" = "Вниз";
+"manage.delete" = "Удалить %@";
+
+/* Settings → About */
+"about.version" = "Версия";
+"about.build" = "Сборка";
+"about.copyright" = "© 2026 Scott Lindahl";
+"about.githubRepository" = "Репозиторий GitHub";
+"about.githubLink" = "github.com/skottles";
+"about.githubLinkLabel" = "Репозиторий GitHub (github.com/skottles)";
+
+/* Onboarding */
+"onboarding.step1.title" = "Добро пожаловать в DNS Swap";
+"onboarding.step1.subtitle" = "Создано Scott Lindahl";
+"onboarding.step1.body1" = "DNS Swap — это быстрый способ переключать DNS вашего Mac между DHCP, домашними серверами вроде Pi-hole и публичными резолверами, такими как Quad9 или Cloudflare.";
+"onboarding.step1.body2" = "Понадобится всего несколько коротких шагов. Нажмите «Далее», чтобы начать.";
+"onboarding.step2.title" = "Где найти DNS Swap?";
+"onboarding.step2.subtitle" = "DNS Swap находится в меню-баре macOS в верхней части экрана.";
+"onboarding.step2.body" = "DNS Swap предварительно настроен на несколько популярных DNS-серверов. Выбор одного из них в меню быстро изменит ваш DNS-эндпоинт. Кроме того, его можно настроить на любой внешний или локальный DNS-эндпоинт, например Pi-Hole. Чтобы добавить новый профиль DNS, просто выберите «Добавить свой DNS…» в меню.";
+"onboarding.step3.title" = "Добавить свой профиль легко";
+"onboarding.step3.subtitle" = "Создайте собственный DNS-профиль за несколько кликов.";
+"onboarding.step3.body" = "После выбора «Добавить свой DNS…» в меню введите основной и резервный DNS-эндпоинты и дайте ему любое имя. При нажатии «Сохранить» система запросит ваши локальные учётные данные. После завершения новый эндпоинт будет добавлен в список и выбран, а ваш Mac начнёт использовать новый DNS-сервер.";
+"onboarding.step4.title" = "Спасибо, что используете DNS Swap";
+"onboarding.step4.subtitle" = "Бесплатно, с открытым исходным кодом, сделано с заботой.";
+"onboarding.step4.body1" = "Если приложение полезно и стабильно, будет очень ценно оставить короткий отзыв на GitHub. Спасибо!";
+"onboarding.step4.body2" = "Вопросы или проблемы? Создайте issue на github.com/skottles.";
+"onboarding.dontShowAgain" = "Больше не показывать это окно";
+"onboarding.previous" = "Назад";
+"onboarding.next" = "Далее";
+"onboarding.end" = "Завершить";
+"onboarding.artworkScreenshot" = "Скриншот шага";
+"onboarding.artworkIcon" = "Иконка DNS Swap";
+
+/* Errors and notices */
+"network.error.couldNotReadLocation" = "Не удалось прочитать текущее сетевое местоположение.";
+"network.error.couldNotSwitch" = "Не удалось переключиться на %@: %@";
+"custom.addCancelled" = "Добавление отменено — «%@» не был добавлен.";
+"custom.applyFailed" = "Не удалось автоматически применить %@ (нужны права администратора). Выполните: sudo bash setup.sh --sync-custom";
+"custom.removeCancelled" = "Удаление отменено — «%@» всё ещё в вашем списке.";
+"custom.removeFailed" = "Не удалось удалить местоположение для %@. Выполните: sudo bash setup.sh --sync-custom";
