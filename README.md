@@ -205,7 +205,8 @@ DMGs follow the same convention: `DNS-Swap-1.0.144.dmg`.
 Release notes shown in Sparkle's update prompt come from the current version's
 section in [`CHANGELOG.md`](CHANGELOG.md). Write your notes there as a
 `## [1.0.144](...) — date` heading followed by Markdown; `./release.sh`
-extracts that section and embeds it in the appcast automatically.
+extracts that section and embeds it in the appcast automatically, tagged
+`sparkle:format="markdown"` so the update prompt renders it formatted.
 
 ### Signing updates (EdDSA)
 

@@ -58,7 +58,9 @@ echo "==> Collecting release notes..."
 # update prompt's release-notes area. Falls back to a one-line note if the
 # changelog has no entry for this build yet.
 # Matches the heading with or without a leading "v" (CHANGELOG.md writes
-# "[1.0.151]" while git tags are "v1.0.151").
+# "[1.0.151]" while git tags are "v1.0.151"). The sparkle:format="markdown"
+# attribute tells Sparkle's update prompt to render the description as
+# Markdown instead of plain text.
 NOTES="$(awk -v ver="${SHORT_VERSION}.${BUILD}" '
     /^## \[/ && index($0, ver) { insec = 1; next }
     insec && /^## / { exit }
@@ -81,7 +83,7 @@ cat > "$APPCAST" <<XML
       <title>DNS Swap ${SHORT_VERSION}.${BUILD}</title>
       <pubDate>${NOW}</pubDate>
       <guid isPermaLink="false">${TAG}</guid>
-      <description>${NOTES}</description>
+      <description sparkle:format="markdown">${NOTES}</description>
       <enclosure
         url="https://github.com/skottles/DNS-Swap/releases/download/${TAG}/${ZIP}"
         length="${SIZE}"
