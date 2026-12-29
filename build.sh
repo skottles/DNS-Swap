@@ -10,6 +10,12 @@ cd "$(dirname "$0")"
 # on every build. Never edit the build number by hand. The build is folded into
 # the app's version string — CFBundleShortVersionString becomes "<base>.<build>"
 # (e.g. "1.0.144") — so Finder, the Settings panes, and Sparkle all agree.
+#
+# When you bump the base version (e.g. 1.0 -> 2.0 for a new feature), do NOT
+# touch line 2. The build counter only ever climbs, so a 2.0 release might
+# ship as "2.0.152" (build 152). Sparkle compares the build number, not the
+# version string, so it must never go backwards — a lower build than what's
+# installed will be treated as a downgrade and updates will be silently skipped.
 SHORT_VERSION="$(sed -n '1p' VERSION)"
 BUILD="$(sed -n '2p' VERSION)"
 
