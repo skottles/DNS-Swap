@@ -1,0 +1,109 @@
+/* DNS Swap — Portuguese (Brazil, pt-BR) strings.
+   Keys match ../en.lproj/Localizable.strings. */
+
+/* Window titles */
+"window.settings.title" = "Configurações";
+"window.welcome.title" = "Bem-vindo";
+
+/* Menu bar dropdown */
+"menu.status.activeDHCP" = "Ativo: %@ (DHCP)";
+"menu.status.active" = "Ativo: %@ — %@";
+"menu.status.customLocation" = "Local personalizado: %@";
+"menu.status.noLocations" = "Nenhum local encontrado";
+"menu.subtitle.dhcp" = "DNS fornecido pelo roteador/DHCP.";
+"menu.subtitle.expected" = "Esperado: %@";
+"menu.needsSetup" = "⚠️ Execute setup.sh primeiro (uma vez, com sudo).";
+"menu.section.builtin" = "Integrados";
+"menu.section.custom" = "Personalizados";
+"menu.addCustomDNS" = "Adicionar DNS personalizado…";
+"menu.settings" = "Configurações…";
+"menu.openNetworkSettings" = "Abrir Configurações de rede do macOS…";
+"menu.clearCache" = "Limpar cache de DNS";
+"menu.checkForUpdates" = "Verificar atualizações…";
+"menu.refresh" = "Atualizar";
+"menu.quit" = "Sair";
+"menu.notice.cacheCleared" = "✓ Cache de DNS limpo";
+"menu.notice.cacheUnavailable" = "✗ Não foi possível executar dscacheutil";
+"menu.notice.cacheFlushFailed" = "✗ dscacheutil falhou";
+
+/* Settings window */
+"settings.sidebar.general" = "Geral";
+"settings.sidebar.manage" = "Gerenciar entradas de DNS";
+"settings.sidebar.about" = "Sobre";
+
+/* Settings → General */
+"general.startAtLogin.title" = "Iniciar no login";
+"general.startAtLogin.subtitle" = "Abrir o DNS Swap automaticamente quando você fizer login";
+"general.loginItemsNote" = "Adiciona o DNS Swap em Configurações do Sistema → Geral → Itens de Login. Nenhuma permissão extra é necessária — o app registra-se sozinho.";
+"general.section.onboarding" = "Introdução";
+"general.firstRunWelcome.title" = "Boas-vindas na primeira execução";
+"general.firstRunWelcome.subtitle" = "Mostrar a janela de introdução novamente";
+"general.willAppearNextLaunch" = "Aparecerá na próxima execução";
+"general.resetOnboarding" = "Redefinir";
+"general.resetOnboarding.label" = "Redefinir introdução";
+"general.section.updates" = "Atualizações";
+"general.automaticUpdates.title" = "Atualizações automáticas";
+"general.automaticUpdates.subtitle" = "Verificar novas versões em segundo plano";
+"general.currentVersion.title" = "Versão atual";
+"general.checkNow" = "Verificar agora";
+"general.homebrewNote" = "Instalado via Homebrew — as atualizações são gerenciadas pelo Homebrew. Execute `brew upgrade` para atualizar.";
+"general.loginItemRegisterFailed" = "Não foi possível registrar o item de login.";
+"general.loginItemRemoveFailed" = "Não foi possível remover o item de login.";
+
+/* Settings → Manage DNS Entries */
+"manage.title" = "Entradas de DNS personalizadas";
+"manage.addEntry" = "+ Adicionar entrada";
+"manage.cancel" = "Cancelar";
+"manage.emptyList" = "Nenhuma entrada personalizada ainda. Clique em \"%@\" para criar uma.";
+"manage.formTitle" = "Nova entrada de DNS personalizada";
+"manage.nameLabel" = "Nome da entrada";
+"manage.namePlaceholder" = "Nome da entrada";
+"manage.primaryLabel" = "Primário:";
+"manage.primaryFieldLabel" = "Servidor DNS primário";
+"manage.primaryPlaceholder" = "ex.: 9.9.9.9";
+"manage.secondaryLabel" = "Alternativo (opcional):";
+"manage.secondaryFieldLabel" = "Servidor DNS alternativo (opcional)";
+"manage.secondaryPlaceholder" = "ex.: 149.112.112.112";
+"manage.validationError" = "Insira um nome e endereços IPv4 válidos.";
+"manage.save" = "Salvar";
+"manage.moveUp" = "Mover para cima";
+"manage.moveDown" = "Mover para baixo";
+"manage.delete" = "Excluir %@";
+
+/* Settings → About */
+"about.version" = "Versão";
+"about.build" = "Compilação";
+"about.copyright" = "© 2026 Scott Lindahl";
+"about.githubRepository" = "Repositório no GitHub";
+"about.githubLink" = "github.com/skottles";
+"about.githubLinkLabel" = "Repositório no GitHub (github.com/skottles)";
+
+/* Onboarding */
+"onboarding.step1.title" = "Bem-vindo ao DNS Swap";
+"onboarding.step1.subtitle" = "Criado por Scott Lindahl";
+"onboarding.step1.body1" = "O DNS Swap é uma maneira rápida de alternar o DNS do seu Mac entre DHCP, servidores locais como Pi-hole e resolvedores públicos como Quad9 ou Cloudflare.";
+"onboarding.step1.body2" = "Leva apenas alguns passos rápidos. Clique em Próximo para começar.";
+"onboarding.step2.title" = "Onde encontro o DNS Swap?";
+"onboarding.step2.subtitle" = "O DNS Swap fica na barra de menus do macOS, no topo da sua tela.";
+"onboarding.step2.body" = "O DNS Swap vem pré-configurado com vários servidores DNS populares. Selecionar um deles no menu altera rapidamente seu endpoint de DNS. Além disso, ele pode ser configurado com qualquer endpoint de DNS externo ou local, como Pi-Hole. Para adicionar um novo perfil de DNS, basta selecionar \"Adicionar DNS personalizado…\" no menu.";
+"onboarding.step3.title" = "Adicionar perfis personalizados é fácil";
+"onboarding.step3.subtitle" = "Crie seu próprio perfil de DNS em poucos cliques.";
+"onboarding.step3.body" = "Após selecionar \"Adicionar DNS personalizado…\" no menu, insira os endpoints de DNS primário e secundário e dê um nome a ele. Ao salvar, será solicitado que você insira suas credenciais locais. Quando isso for concluído, o novo endpoint será adicionado à lista, selecionado, e seu Mac passará a usar o novo servidor DNS.";
+"onboarding.step4.title" = "Obrigado por usar o DNS Swap";
+"onboarding.step4.subtitle" = "Gratuito, de código aberto e criado com cuidado.";
+"onboarding.step4.body1" = "Se você achou útil e estável, uma rápida menção no GitHub seria muito apreciada. Obrigado!";
+"onboarding.step4.body2" = "Dúvidas ou problemas? Abra uma issue em github.com/skottles.";
+"onboarding.dontShowAgain" = "Não mostrar esta janela novamente";
+"onboarding.previous" = "Anterior";
+"onboarding.next" = "Próximo";
+"onboarding.end" = "Concluir";
+"onboarding.artworkScreenshot" = "Captura de tela da etapa";
+"onboarding.artworkIcon" = "Ícone do DNS Swap";
+
+/* Errors and notices */
+"network.error.couldNotReadLocation" = "Não foi possível ler o local de rede atual.";
+"network.error.couldNotSwitch" = "Não foi possível alternar para %@: %@";
+"custom.addCancelled" = "Adição cancelada — '%@' não foi adicionado.";
+"custom.applyFailed" = "Não foi possível aplicar %@ automaticamente (requer admin). Execute: sudo bash setup.sh --sync-custom";
+"custom.removeCancelled" = "Remoção cancelada — '%@' ainda está na sua lista.";
+"custom.removeFailed" = "Não foi possível remover o local para %@. Execute: sudo bash setup.sh --sync-custom";
