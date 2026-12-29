@@ -51,6 +51,25 @@ if [ -z "$ED_SIGNATURE" ]; then
     exit 1
 fi
 
+echo "==> Collecting release notes..."
+# Pull this version's section out of CHANGELOG.md (everything between the
+# "## [vX.Y.Z](...)" heading and the next "## " heading) and embed it as the
+# appcast item's <description>. Sparkle renders that field as Markdown in the
+# update prompt's release-notes area. Falls back to a one-line note if the
+# changelog has no entry for this build yet.
+# Matches the heading with or without a leading "v" (CHANGELOG.md writes
+# "[1.0.151]" while git tags are "v1.0.151").
+NOTES="$(awk -v ver="${SHORT_VERSION}.${BUILD}" '
+    /^## \[/ && index($0, ver) { insec = 1; next }
+    insec && /^## / { exit }
+    insec { print }
+' CHANGELOG.md)"
+if [ -z "$NOTES" ]; then
+    NOTES="DNS Swap ${SHORT_VERSION}.${BUILD}"
+fi
+# Escape XML special characters for safe embedding in appcast.xml.
+NOTES="$(printf '%s' "$NOTES" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g')"
+
 cat > "$APPCAST" <<XML
 <?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:sparkle="http://www.andymatuschek.org/xmlns">
@@ -62,7 +81,7 @@ cat > "$APPCAST" <<XML
       <title>DNS Swap ${SHORT_VERSION}.${BUILD}</title>
       <pubDate>${NOW}</pubDate>
       <guid isPermaLink="false">${TAG}</guid>
-      <description>DNS Swap ${SHORT_VERSION}.${BUILD}</description>
+      <description>${NOTES}</description>
       <enclosure
         url="https://github.com/skottles/DNS-Swap/releases/download/${TAG}/${ZIP}"
         length="${SIZE}"

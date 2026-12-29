@@ -202,6 +202,11 @@ DMGs follow the same convention: `DNS-Swap-1.0.144.dmg`.
 4. Commit and push: `git add -A && git commit -m "Release v1.0.144" && git push`.
 5. Create a GitHub release tagged `v1.0.144` and attach the zip.
 
+Release notes shown in Sparkle's update prompt come from the current version's
+section in [`CHANGELOG.md`](CHANGELOG.md). Write your notes there as a
+`## [1.0.144](...) — date` heading followed by Markdown; `./release.sh`
+extracts that section and embeds it in the appcast automatically.
+
 ### Signing updates (EdDSA)
 
 Every build embeds the public Ed25519 key as `SUPublicEDKey` in `Info.plist`.
