@@ -5,17 +5,17 @@
     <link>https://github.com/skottles/DNS-Swap</link>
     <description>Update feed for DNS Swap, a macOS menu bar DNS switcher.</description>
     <item>
-      <title>DNS Swap 1.0 (144)</title>
-      <pubDate>Sun, 27 Dec 2026 23:31:46 GMT</pubDate>
-      <guid isPermaLink="false">v1.0.144</guid>
-      <description>DNS Swap 1.0 (build 144)</description>
+      <title>DNS Swap 1.0.151</title>
+      <pubDate>Tue, 29 Dec 2026 20:02:16 GMT</pubDate>
+      <guid isPermaLink="false">v1.0.151</guid>
+      <description>DNS Swap 1.0.151</description>
       <enclosure
-        url="https://github.com/skottles/DNS-Swap/releases/download/v1.0.144/DNS-Swap-1.0.144.zip"
-        length="5390716"
+        url="https://github.com/skottles/DNS-Swap/releases/download/v1.0.151/DNS-Swap-1.0.151.zip"
+        length="5430136"
         type="application/zip"
-        sparkle:version="1.0.144"
-        sparkle:shortVersionString="1.0"
-        sparkle:edSignature="/6Ug/PDJ6uLIJh9o3yKW6FRsXi48V0LQMjt9c8XHYXIc7642ULQvyTyB196VkMfaSeAd4mR+vrZDTbPsBouiBQ=="/>
+        sparkle:version="1.0.151"
+        sparkle:shortVersionString="1.0.151"
+        sparkle:edSignature="iKmvi4T8HnbCpcLWXeW15yKiE3nkCDh92V9T5QoX03BiEy4p4tOThhdm9qMySHRJK94YGEoOvS8Q+ojoaqVmCQ=="/>
     </item>
   </channel>
 </rss>
