@@ -2,6 +2,9 @@
 # Cuts a Sparkle-compatible release for DNS Swap.
 #
 # 1. Runs ./build.sh (which auto-increments the build number in VERSION).
+# 1b. If CHANGELOG.md has no entry for this build, drafts one from the commit
+#     log since the previous tag (see update-changelog.sh). Review before
+#     releasing if you want the notes to read better.
 # 2. Packages "DNS Swap.app" into DNS-Swap-<short>.<build>.zip.
 # 3. Signs the zip with the private Ed25519 seed (tools/signer) and embeds
 #    the signature in appcast.xml as sparkle:edSignature.
@@ -49,6 +52,11 @@ ED_SIGNATURE="$(printf '%s' "$SIGNATURE_LINE" | sed -n 's/.*sparkle:edSignature=
 if [ -z "$ED_SIGNATURE" ]; then
     echo "ERROR: could not sign $ZIP" >&2
     exit 1
+fi
+
+echo "==> Ensuring CHANGELOG has an entry for ${SHORT_VERSION}.${BUILD}..."
+if ! grep -q "^## \[.*${SHORT_VERSION}\.${BUILD}" CHANGELOG.md; then
+    ./update-changelog.sh
 fi
 
 echo "==> Collecting release notes..."

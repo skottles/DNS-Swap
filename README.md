@@ -208,6 +208,11 @@ section in [`CHANGELOG.md`](CHANGELOG.md). Write your notes there as a
 extracts that section and embeds it in the appcast automatically, tagged
 `sparkle:format="markdown"` so the update prompt renders it formatted.
 
+If you skip writing the entry by hand, `./release.sh` drafts one for you from
+the commit log since the previous release tag (the same thing `./update-changelog.sh`
+does on its own — run it first if you want to review the draft before editing).
+Either way the entry lands in CHANGELOG.md and flows into the appcast.
+
 ### Signing updates (EdDSA)
 
 Every build embeds the public Ed25519 key as `SUPublicEDKey` in `Info.plist`.
