@@ -18,6 +18,16 @@ DNS Swap is a native macOS menu bar app for quickly switching Domain Name System
 
 <img src="assets/onboarding/05-settings-auth.png" alt="macOS authorization dialog shown when saving a custom DNS entry" width="800">
 
+**Onboarding flow:**
+
+<img src="assets/readme/01-onboarding.png" alt="Onboarding step 1: Welcome to DNS Swap" width="480">
+
+<img src="assets/readme/02-onboarding.png" alt="Onboarding step 2: How do I find DNS Swap?" width="480">
+
+<img src="assets/readme/03-onboarding.png" alt="Onboarding step 3: Adding Custom Profiles is Easy" width="480">
+
+<img src="assets/readme/04-onboarding.png" alt="Onboarding step 4: Thanks for using DNS Swap" width="480">
+
 **Built-in profiles include:**
 
 - **DHCP Default** — no manual DNS; your router supplies it
