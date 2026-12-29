@@ -67,7 +67,7 @@ cat > "$APPCAST" <<XML
         url="https://github.com/skottles/DNS-Swap/releases/download/${TAG}/${ZIP}"
         length="${SIZE}"
         type="application/zip"
-        sparkle:version="${SHORT_VERSION}.${BUILD}"
+        sparkle:version="${BUILD}"
         sparkle:shortVersionString="${SHORT_VERSION}.${BUILD}"
         sparkle:edSignature="${ED_SIGNATURE}"/>
     </item>
