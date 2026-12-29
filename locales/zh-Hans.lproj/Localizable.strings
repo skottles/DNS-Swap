@@ -1,0 +1,109 @@
+/* DNS Swap — Chinese, Simplified (zh-Hans) strings.
+   Keys match ../en.lproj/Localizable.strings. */
+
+/* Window titles */
+"window.settings.title" = "设置";
+"window.welcome.title" = "欢迎";
+
+/* Menu bar dropdown */
+"menu.status.activeDHCP" = "活动：%@（DHCP）";
+"menu.status.active" = "活动：%@ — %@";
+"menu.status.customLocation" = "自定义位置：%@";
+"menu.status.noLocations" = "未找到位置";
+"menu.subtitle.dhcp" = "DNS 由您的路由器/DHCP 提供。";
+"menu.subtitle.expected" = "预期：%@";
+"menu.needsSetup" = "⚠️ 请先运行 setup.sh（仅一次，需 sudo）。";
+"menu.section.builtin" = "内置";
+"menu.section.custom" = "自定义";
+"menu.addCustomDNS" = "添加自定义 DNS…";
+"menu.settings" = "设置…";
+"menu.openNetworkSettings" = "打开 macOS 网络设置…";
+"menu.clearCache" = "清除 DNS 缓存";
+"menu.checkForUpdates" = "检查更新…";
+"menu.refresh" = "刷新";
+"menu.quit" = "退出";
+"menu.notice.cacheCleared" = "✓ DNS 缓存已清除";
+"menu.notice.cacheUnavailable" = "✗ 无法运行 dscacheutil";
+"menu.notice.cacheFlushFailed" = "✗ dscacheutil 失败";
+
+/* Settings window */
+"settings.sidebar.general" = "通用";
+"settings.sidebar.manage" = "管理 DNS 条目";
+"settings.sidebar.about" = "关于";
+
+/* Settings → General */
+"general.startAtLogin.title" = "登录时启动";
+"general.startAtLogin.subtitle" = "登录时自动打开 DNS Swap";
+"general.loginItemsNote" = "将 DNS Swap 添加到系统设置 → 通用 → 登录项。无需额外权限——应用会自动注册。";
+"general.section.onboarding" = "引导";
+"general.firstRunWelcome.title" = "首次运行欢迎";
+"general.firstRunWelcome.subtitle" = "再次显示引导窗口";
+"general.willAppearNextLaunch" = "将在下次启动时显示";
+"general.resetOnboarding" = "重置";
+"general.resetOnboarding.label" = "重置引导";
+"general.section.updates" = "更新";
+"general.automaticUpdates.title" = "自动更新";
+"general.automaticUpdates.subtitle" = "在后台检查新版本";
+"general.currentVersion.title" = "当前版本";
+"general.checkNow" = "立即检查";
+"general.homebrewNote" = "通过 Homebrew 安装——更新由 Homebrew 管理。运行 `brew upgrade` 进行更新。";
+"general.loginItemRegisterFailed" = "无法注册登录项。";
+"general.loginItemRemoveFailed" = "无法移除登录项。";
+
+/* Settings → Manage DNS Entries */
+"manage.title" = "自定义 DNS 条目";
+"manage.addEntry" = "+ 添加条目";
+"manage.cancel" = "取消";
+"manage.emptyList" = "尚无自定义条目。点击\"%@\"进行创建。";
+"manage.formTitle" = "新建自定义 DNS 条目";
+"manage.nameLabel" = "条目名称";
+"manage.namePlaceholder" = "条目名称";
+"manage.primaryLabel" = "首选：";
+"manage.primaryFieldLabel" = "首选 DNS 服务器";
+"manage.primaryPlaceholder" = "例如 9.9.9.9";
+"manage.secondaryLabel" = "备用（可选）：";
+"manage.secondaryFieldLabel" = "备用 DNS 服务器（可选）";
+"manage.secondaryPlaceholder" = "例如 149.112.112.112";
+"manage.validationError" = "请输入名称和有效的 IPv4 地址。";
+"manage.save" = "保存";
+"manage.moveUp" = "上移";
+"manage.moveDown" = "下移";
+"manage.delete" = "删除 %@";
+
+/* Settings → About */
+"about.version" = "版本";
+"about.build" = "构建";
+"about.copyright" = "© 2026 Scott Lindahl";
+"about.githubRepository" = "GitHub 仓库";
+"about.githubLink" = "github.com/skottles";
+"about.githubLinkLabel" = "GitHub 仓库（github.com/skottles）";
+
+/* Onboarding */
+"onboarding.step1.title" = "欢迎使用 DNS Swap";
+"onboarding.step1.subtitle" = "由 Scott Lindahl 创建";
+"onboarding.step1.body1" = "DNS Swap 可让您在 Mac 上快速切换 DNS：DHCP、Pi-hole 等本地服务器，或 Quad9、Cloudflare 等公共解析器。";
+"onboarding.step1.body2" = "只需几个简短的步骤。点击下一步开始。";
+"onboarding.step2.title" = "如何找到 DNS Swap？";
+"onboarding.step2.subtitle" = "DNS Swap 位于屏幕顶部的 macOS 菜单栏中。";
+"onboarding.step2.body" = "DNS Swap 预配置了多个常用 DNS 服务器。在菜单中选择一个即可快速更改 DNS 端点。此外，还可以配置任何外部或本地 DNS 端点，例如 Pi-Hole。要添加新的 DNS 配置文件，只需在菜单中选择\"添加自定义 DNS…\"。";
+"onboarding.step3.title" = "添加自定义配置文件很简单";
+"onboarding.step3.subtitle" = "只需几次点击即可创建自己的 DNS 配置文件。";
+"onboarding.step3.body" = "在菜单中选择\"添加自定义 DNS…\"后，输入主备 DNS 端点并为其命名。点击保存时，系统会提示您输入本地凭据。完成后，新端点将添加到列表中并被选中，您的 Mac 将使用新的 DNS 服务器。";
+"onboarding.step4.title" = "感谢您使用 DNS Swap";
+"onboarding.step4.subtitle" = "免费、开源、用心打造。";
+"onboarding.step4.body1" = "如果您觉得它有用且稳定，欢迎在 GitHub 上留个简短的评价。谢谢！";
+"onboarding.step4.body2" = "有疑问或遇到问题？在 github.com/skottles 提交 issue。";
+"onboarding.dontShowAgain" = "不再显示此窗口";
+"onboarding.previous" = "上一步";
+"onboarding.next" = "下一步";
+"onboarding.end" = "完成";
+"onboarding.artworkScreenshot" = "步骤截图";
+"onboarding.artworkIcon" = "DNS Swap 图标";
+
+/* Errors and notices */
+"network.error.couldNotReadLocation" = "无法读取当前网络位置。";
+"network.error.couldNotSwitch" = "无法切换到 %@：%@";
+"custom.addCancelled" = "添加已取消——未添加 '%@'。";
+"custom.applyFailed" = "无法自动应用 %@（需要管理员权限）。运行：sudo bash setup.sh --sync-custom";
+"custom.removeCancelled" = "移除已取消——'%@' 仍在您的列表中。";
+"custom.removeFailed" = "无法移除 %@ 的位置。运行：sudo bash setup.sh --sync-custom";
