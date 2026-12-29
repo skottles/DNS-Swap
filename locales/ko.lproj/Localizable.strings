@@ -1,0 +1,109 @@
+/* DNS Swap — Korean (ko) strings.
+   Keys match ../en.lproj/Localizable.strings. */
+
+/* Window titles */
+"window.settings.title" = "설정";
+"window.welcome.title" = "환영합니다";
+
+/* Menu bar dropdown */
+"menu.status.activeDHCP" = "활성: %@ (DHCP)";
+"menu.status.active" = "활성: %@ — %@";
+"menu.status.customLocation" = "사용자 정의 위치: %@";
+"menu.status.noLocations" = "위치를 찾을 수 없습니다";
+"menu.subtitle.dhcp" = "라우터/DHCP가 DNS를 제공합니다.";
+"menu.subtitle.expected" = "예상: %@";
+"menu.needsSetup" = "⚠️ 먼저 setup.sh를 실행하세요 (한 번, sudo로).";
+"menu.section.builtin" = "기본 제공";
+"menu.section.custom" = "사용자 정의";
+"menu.addCustomDNS" = "사용자 정의 DNS 추가…";
+"menu.settings" = "설정…";
+"menu.openNetworkSettings" = "macOS 네트워크 설정 열기…";
+"menu.clearCache" = "DNS 캐시 지우기";
+"menu.checkForUpdates" = "업데이트 확인…";
+"menu.refresh" = "새로 고침";
+"menu.quit" = "종료";
+"menu.notice.cacheCleared" = "✓ DNS 캐시가 지워졌습니다";
+"menu.notice.cacheUnavailable" = "✗ dscacheutil을 실행할 수 없습니다";
+"menu.notice.cacheFlushFailed" = "✗ dscacheutil이 실패했습니다";
+
+/* Settings window */
+"settings.sidebar.general" = "일반";
+"settings.sidebar.manage" = "DNS 항목 관리";
+"settings.sidebar.about" = "정보";
+
+/* Settings → General */
+"general.startAtLogin.title" = "로그인 시 시작";
+"general.startAtLogin.subtitle" = "로그인할 때 DNS Swap이 자동으로 열립니다";
+"general.loginItemsNote" = "DNS Swap을 시스템 설정 → 일반 → 로그인 항목에 추가합니다. 추가 권한은 필요 없습니다 — 앱이 자체적으로 등록합니다.";
+"general.section.onboarding" = "온보딩";
+"general.firstRunWelcome.title" = "최초 실행 시 환영 화면";
+"general.firstRunWelcome.subtitle" = "온보딩 창을 다시 표시합니다";
+"general.willAppearNextLaunch" = "다음 실행 시에 표시됩니다";
+"general.resetOnboarding" = "재설정";
+"general.resetOnboarding.label" = "온보딩 재설정";
+"general.section.updates" = "업데이트";
+"general.automaticUpdates.title" = "자동 업데이트";
+"general.automaticUpdates.subtitle" = "백그라운드에서 새로운 버전 확인";
+"general.currentVersion.title" = "현재 버전";
+"general.checkNow" = "지금 확인";
+"general.homebrewNote" = "Homebrew로 설치되었습니다 — 업데이트는 Homebrew가 관리합니다. 업데이트하려면 `brew upgrade`를 실행하세요.";
+"general.loginItemRegisterFailed" = "로그인 항목을 등록할 수 없습니다.";
+"general.loginItemRemoveFailed" = "로그인 항목을 제거할 수 없습니다.";
+
+/* Settings → Manage DNS Entries */
+"manage.title" = "사용자 정의 DNS 항목";
+"manage.addEntry" = "+ 항목 추가";
+"manage.cancel" = "취소";
+"manage.emptyList" = "사용자 정의 항목이 아직 없습니다. \"%@\"를 클릭하여 만드세요.";
+"manage.formTitle" = "새 사용자 정의 DNS 항목";
+"manage.nameLabel" = "항목 이름";
+"manage.namePlaceholder" = "항목 이름";
+"manage.primaryLabel" = "주:";
+"manage.primaryFieldLabel" = "주 DNS 서버";
+"manage.primaryPlaceholder" = "예: 9.9.9.9";
+"manage.secondaryLabel" = "백업 (선택):";
+"manage.secondaryFieldLabel" = "백업 DNS 서버 (선택)";
+"manage.secondaryPlaceholder" = "예: 149.112.112.112";
+"manage.validationError" = "이름과 유효한 IPv4 주소를 입력하세요.";
+"manage.save" = "저장";
+"manage.moveUp" = "위로 이동";
+"manage.moveDown" = "아래로 이동";
+"manage.delete" = "%@ 삭제";
+
+/* Settings → About */
+"about.version" = "버전";
+"about.build" = "빌드";
+"about.copyright" = "© 2026 Scott Lindahl";
+"about.githubRepository" = "GitHub 저장소";
+"about.githubLink" = "github.com/skottles";
+"about.githubLinkLabel" = "GitHub 저장소 (github.com/skottles)";
+
+/* Onboarding */
+"onboarding.step1.title" = "DNS Swap에 오신 것을 환영합니다";
+"onboarding.step1.subtitle" = "Scott Lindahl이 제작";
+"onboarding.step1.body1" = "DNS Swap은 Mac의 DNS를 DHCP, Pi-hole 같은 홈 서버, Quad9나 Cloudflare 같은 공용 리졸버 사이에서 빠르게 전환하는 방법입니다.";
+"onboarding.step1.body2" = "몇 가지 간단한 단계면 충분합니다. 다음을 클릭하여 시작하세요.";
+"onboarding.step2.title" = "DNS Swap은 어디에 있나요?";
+"onboarding.step2.subtitle" = "DNS Swap은 화면 상단의 macOS 메뉴바에 있습니다.";
+"onboarding.step2.body" = "DNS Swap은 여러 인기 DNS 서버가 미리 설정되어 있습니다. 메뉴에서 하나를 선택하면 DNS 엔드포인트가 빠르게 변경됩니다. 또한 Pi-Hole 같은 외부 또는 로컬 DNS 엔드포인트도 구성할 수 있습니다. 새 DNS 프로필을 추가하려면 메뉴에서 \"사용자 정의 DNS 추가…\"를 선택하세요.";
+"onboarding.step3.title" = "사용자 정의 프로필 추가는 쉽습니다";
+"onboarding.step3.subtitle" = "몇 번의 클릭으로 나만의 DNS 프로필을 만드세요.";
+"onboarding.step3.body" = "메뉴에서 \"사용자 정의 DNS 추가…\"를 선택한 후 주와 보조 DNS 엔드포인트를 입력하고 원하는 이름을 붙이세요. 저장을 누르면 로컬 자격 증명을 입력하라는 메시지가 표시됩니다. 완료되면 새 엔드포인트가 목록에 추가되고 선택되며 Mac이 새 DNS 서버를 사용하기 시작합니다.";
+"onboarding.step4.title" = "DNS Swap을 사용해 주셔서 감사합니다";
+"onboarding.step4.subtitle" = "무료, 오픈 소스, 세심하게 제작되었습니다.";
+"onboarding.step4.body1" = "유용하고 안정적이라고 생각되시면 GitHub에 짧은 의견을 남겨주시면 감사하겠습니다. 감사합니다!";
+"onboarding.step4.body2" = "질문이나 문제가 있으시면 github.com/skottles에 issue를 열어주세요.";
+"onboarding.dontShowAgain" = "이 창을 다시 표시하지 않기";
+"onboarding.previous" = "이전";
+"onboarding.next" = "다음";
+"onboarding.end" = "완료";
+"onboarding.artworkScreenshot" = "단계 스크린샷";
+"onboarding.artworkIcon" = "DNS Swap 아이콘";
+
+/* Errors and notices */
+"network.error.couldNotReadLocation" = "현재 네트워크 위치를 읽을 수 없습니다.";
+"network.error.couldNotSwitch" = "%@로 전환할 수 없습니다: %@";
+"custom.addCancelled" = "추가가 취소되었습니다 — '%@'이(가) 추가되지 않았습니다.";
+"custom.applyFailed" = "%@를 자동으로 적용할 수 없습니다 (관리자 권한 필요). 실행: sudo bash setup.sh --sync-custom";
+"custom.removeCancelled" = "제거가 취소되었습니다 — '%@'이(가) 여전히 목록에 있습니다.";
+"custom.removeFailed" = "%@의 위치를 제거할 수 없습니다. 실행: sudo bash setup.sh --sync-custom";
