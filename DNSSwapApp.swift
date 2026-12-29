@@ -1655,8 +1655,9 @@ struct OnboardHeightKey: PreferenceKey {
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
 }
 
-/// Amphetamine-style onboarding window shown on first launch. The app icon is
-/// used as the artwork for every step; each step has its own button set:
+/// Amphetamine-style onboarding window shown on first launch. Step 1 uses the
+/// app icon as artwork; steps 2–4 show UI screenshots (bundled as
+/// `onboard-<name>.png`). Each step has its own button set:
 /// 1) Next · 2) Previous+Next · 3) Previous+Next · 4) Previous+End.
 struct OnboardingView: View {
     private static let steps: [OnboardingStep] = [
@@ -1684,7 +1685,7 @@ struct OnboardingView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            // Artwork + headline (icon stands in for per-step illustrations)
+            // Artwork + headline (UI screenshots for steps 2–4; icon for step 1)
             VStack(spacing: 14) {
                 Spacer(minLength: 6)
                 if let shot = Self.steps[step].screenshotName,

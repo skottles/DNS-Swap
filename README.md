@@ -84,10 +84,11 @@ touch the built-in profiles.
 
 ## Onboarding
 
-A four-step welcome window shows on first launch; the artwork is the app icon
-and the copy is placeholder text for now. Checking **Don't show this window
-again** — or finishing with End — marks it as seen so it won't appear next
-launch. To reset, use the **Reset** button in Settings → General, or run:
+A four-step welcome window shows on first launch. Step 1 opens with the app
+icon; steps 2–4 show screenshots of the real UI (the menu bar menu, the custom
+DNS entry save flow, and an active custom profile). Checking **Don't show this
+window again** — or finishing with End — marks it as seen so it won't appear
+next launch. To reset, use the **Reset** button in Settings → General, or run:
 `defaults delete com.skottles.dnsswap dnsswap.onboardingCompleted`.
 
 ## First launch (Gatekeeper)
