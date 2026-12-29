@@ -1,0 +1,109 @@
+/* DNS Swap — Swedish (sv) strings.
+   Keys match ../en.lproj/Localizable.strings. */
+
+/* Window titles */
+"window.settings.title" = "Inställningar";
+"window.welcome.title" = "Välkommen";
+
+/* Menu bar dropdown */
+"menu.status.activeDHCP" = "Aktiv: %@ (DHCP)";
+"menu.status.active" = "Aktiv: %@ — %@";
+"menu.status.customLocation" = "Anpassad plats: %@";
+"menu.status.noLocations" = "Inga platser funna";
+"menu.subtitle.dhcp" = "DNS tillhandahålls av din router/DHCP.";
+"menu.subtitle.expected" = "Förväntat: %@";
+"menu.needsSetup" = "⚠️ Kör setup.sh först (en gång, med sudo).";
+"menu.section.builtin" = "Inbyggda";
+"menu.section.custom" = "Anpassade";
+"menu.addCustomDNS" = "Lägg till anpassad DNS…";
+"menu.settings" = "Inställningar…";
+"menu.openNetworkSettings" = "Öppna macOS:nats nätverksinställningar…";
+"menu.clearCache" = "Rensa DNS-cache";
+"menu.checkForUpdates" = "Sök efter uppdateringar…";
+"menu.refresh" = "Uppdatera";
+"menu.quit" = "Avsluta";
+"menu.notice.cacheCleared" = "✓ DNS-cache rensad";
+"menu.notice.cacheUnavailable" = "✗ Kunde inte köra dscacheutil";
+"menu.notice.cacheFlushFailed" = "✗ dscacheutil misslyckades";
+
+/* Settings window */
+"settings.sidebar.general" = "Allmänt";
+"settings.sidebar.manage" = "Hantera DNS-objekt";
+"settings.sidebar.about" = "Om";
+
+/* Settings → General */
+"general.startAtLogin.title" = "Starta vid inloggning";
+"general.startAtLogin.subtitle" = "Öppna DNS Swap automatiskt när du loggar in";
+"general.loginItemsNote" = "Lägger till DNS Swap i Systeminställningar → Allmänt → Inloggningsobjekt. Inga extra behörigheter behövs — appen registrerar sig själv.";
+"general.section.onboarding" = "Introduktion";
+"general.firstRunWelcome.title" = "Välkomstmeddelande vid första körningen";
+"general.firstRunWelcome.subtitle" = "Visa introduktionsfönstret igen";
+"general.willAppearNextLaunch" = "Visas vid nästa start";
+"general.resetOnboarding" = "Återställ";
+"general.resetOnboarding.label" = "Återställ introduktion";
+"general.section.updates" = "Uppdateringar";
+"general.automaticUpdates.title" = "Automatiska uppdateringar";
+"general.automaticUpdates.subtitle" = "Sök efter nya versioner i bakgrunden";
+"general.currentVersion.title" = "Nuvarande version";
+"general.checkNow" = "Sök nu";
+"general.homebrewNote" = "Installerad via Homebrew — uppdateringar hanteras av Homebrew. Kör `brew upgrade` för att uppdatera.";
+"general.loginItemRegisterFailed" = "Kunde inte registrera inloggningsobjektet.";
+"general.loginItemRemoveFailed" = "Kunde inte ta bort inloggningsobjektet.";
+
+/* Settings → Manage DNS Entries */
+"manage.title" = "Anpassade DNS-objekt";
+"manage.addEntry" = "+ Lägg till objekt";
+"manage.cancel" = "Avbryt";
+"manage.emptyList" = "Inga anpassade objekt än. Klicka på \"%@\" för att skapa ett.";
+"manage.formTitle" = "Nytt anpassat DNS-objekt";
+"manage.nameLabel" = "Objektnamn";
+"manage.namePlaceholder" = "Objektnamn";
+"manage.primaryLabel" = "Primär:";
+"manage.primaryFieldLabel" = "Primär DNS-server";
+"manage.primaryPlaceholder" = "t.ex. 9.9.9.9";
+"manage.secondaryLabel" = "Reserv (valfritt):";
+"manage.secondaryFieldLabel" = "Reserv-DNS-server (valfritt)";
+"manage.secondaryPlaceholder" = "t.ex. 149.112.112.112";
+"manage.validationError" = "Ange ett namn och giltiga IPv4-adresser.";
+"manage.save" = "Spara";
+"manage.moveUp" = "Flytta upp";
+"manage.moveDown" = "Flytta ned";
+"manage.delete" = "Ta bort %@";
+
+/* Settings → About */
+"about.version" = "Version";
+"about.build" = "Byggnr";
+"about.copyright" = "© 2026 Scott Lindahl";
+"about.githubRepository" = "GitHub-repo";
+"about.githubLink" = "github.com/skottles";
+"about.githubLinkLabel" = "GitHub-Repository (github.com/skottles)";
+
+/* Onboarding */
+"onboarding.step1.title" = "Välkommen till DNS Swap";
+"onboarding.step1.subtitle" = "Skapad av Scott Lindahl";
+"onboarding.step1.body1" = "DNS Swap är ett snabbt sätt att växla din Macs DNS mellan DHCP, hemserverar som Pi-hole och publika resolverare som Quad9 eller Cloudflare.";
+"onboarding.step1.body2" = "Det tar bara några korta steg. Klicka på Nästa för att börja.";
+"onboarding.step2.title" = "Var hittar jag DNS Swap?";
+"onboarding.step2.subtitle" = "DNS Swap finns i macOS:s menubar högst upp på skärmen.";
+"onboarding.step2.body" = "DNS Swap är förkonfigurerad med flera populära DNS-servrar. Du väljer en i menyn för att snabbt ändra din DNS-endpoint. Den kan också konfigureras med valfri extern eller lokal DNS-endpoint, som Pi-Hole. För att lägga till en ny DNS-profil: välj \"Lägg till anpassad DNS…\" i menyn.";
+"onboarding.step3.title" = "Att lägga till anpassade profiler är enkelt";
+"onboarding.step3.subtitle" = "Skapa din egen DNS-profil på några få klick.";
+"onboarding.step3.body" = "Efter att du väljer \"Lägg till anpassad DNS…\" i menyn, fyller i primär och sekundär DNS-endpoint och ger den ett valfritt namn. När du sparar kommer systemet att be om dina lokala inloggningsuppgifter. När detta är klart läggs den nya endpointen till i listan, markeras, och din Mac börjar använda den nya DNS-servern.";
+"onboarding.step4.title" = "Tack för att du använder DNS Swap";
+"onboarding.step4.subtitle" = "Fri, öppen källkod och byggd med omtanke.";
+"onboarding.step4.body1" = "Om du tycker att den är användbar och stabil tar vi gärna emot en kort notis på GitHub. Tack!";
+"onboarding.step4.body2" = "Frågor eller problem? Öppna ett ärende på github.com/skottles.";
+"onboarding.dontShowAgain" = "Visa inte detta fönster igen";
+"onboarding.previous" = "Föregående";
+"onboarding.next" = "Nästa";
+"onboarding.end" = "Avsluta";
+"onboarding.artworkScreenshot" = "Stegskärmdump";
+"onboarding.artworkIcon" = "DNS Swap-ikon";
+
+/* Errors and notices */
+"network.error.couldNotReadLocation" = "Kunde inte läsa den aktuella nätverksplatsen.";
+"network.error.couldNotSwitch" = "Kunde inte växla till %@: %@";
+"custom.addCancelled" = "Tillläggning avbruten — '%@' lades inte till.";
+"custom.applyFailed" = "Kunde inte verkställa %@ automatiskt (kräver administratörsbehörighet). Kör: sudo bash setup.sh --sync-custom";
+"custom.removeCancelled" = "Borttagning avbruten — '%@' finns fortfarande i din lista.";
+"custom.removeFailed" = "Kunde inte ta bort plats för %@. Kör: sudo bash setup.sh --sync-custom";
