@@ -1,0 +1,109 @@
+/* DNS Swap — Japanese (ja) strings.
+   Keys match ../en.lproj/Localizable.strings. */
+
+/* Window titles */
+"window.settings.title" = "設定";
+"window.welcome.title" = "ようこそ";
+
+/* Menu bar dropdown */
+"menu.status.activeDHCP" = "アクティブ：%@（DHCP）";
+"menu.status.active" = "アクティブ：%@ — %@";
+"menu.status.customLocation" = "カスタムロケーション：%@";
+"menu.status.noLocations" = "ロケーションが見つかりません";
+"menu.subtitle.dhcp" = "DNSはルーター/DHCPが提供しています。";
+"menu.subtitle.expected" = "予期される値：%@";
+"menu.needsSetup" = "⚠️ 先にsetup.shを実行してください（1回のみ、sudoで）。";
+"menu.section.builtin" = "内蔵";
+"menu.section.custom" = "カスタム";
+"menu.addCustomDNS" = "カスタムDNSを追加…";
+"menu.settings" = "設定…";
+"menu.openNetworkSettings" = "macOSのネットワーク設定を開く…";
+"menu.clearCache" = "DNSキャッシュをクリア";
+"menu.checkForUpdates" = "アップデートを確認…";
+"menu.refresh" = "更新";
+"menu.quit" = "終了";
+"menu.notice.cacheCleared" = "✓ DNSキャッシュをクリアしました";
+"menu.notice.cacheUnavailable" = "✗ dscacheutilを実行できませんでした";
+"menu.notice.cacheFlushFailed" = "✗ dscacheutilが失敗しました";
+
+/* Settings window */
+"settings.sidebar.general" = "一般";
+"settings.sidebar.manage" = "DNSエントリの管理";
+"settings.sidebar.about" = "このアプリについて";
+
+/* Settings → General */
+"general.startAtLogin.title" = "ログイン時に起動";
+"general.startAtLogin.subtitle" = "ログイン時にDNS Swapを自動的に開く";
+"general.loginItemsNote" = "DNS Swapをシステム設定 → 一般 → ログイン項目に追加します。追加の許可は不要です — アプリ自身が登録します。";
+"general.section.onboarding" = "オンボーディング";
+"general.firstRunWelcome.title" = "初回起動時のようこそメッセージ";
+"general.firstRunWelcome.subtitle" = "オンボーディングウィンドウを再表示する";
+"general.willAppearNextLaunch" = "次回起動時に表示されます";
+"general.resetOnboarding" = "リセット";
+"general.resetOnboarding.label" = "オンボーディングをリセット";
+"general.section.updates" = "アップデート";
+"general.automaticUpdates.title" = "自動アップデート";
+"general.automaticUpdates.subtitle" = "バックグラウンドで新しいバージョンを確認する";
+"general.currentVersion.title" = "現在のバージョン";
+"general.checkNow" = "今すぐ確認";
+"general.homebrewNote" = "Homebrew経由でインストールされています — アップデートはHomebrewが管理します。更新するには`brew upgrade`を実行してください。";
+"general.loginItemRegisterFailed" = "ログイン項目を登録できませんでした。";
+"general.loginItemRemoveFailed" = "ログイン項目を削除できませんでした。";
+
+/* Settings → Manage DNS Entries */
+"manage.title" = "カスタムDNSエントリ";
+"manage.addEntry" = "+ エントリを追加";
+"manage.cancel" = "キャンセル";
+"manage.emptyList" = "カスタムエントリはまだありません。\"%@\"をクリックして作成してください。";
+"manage.formTitle" = "新しいカスタムDNSエントリ";
+"manage.nameLabel" = "エントリ名";
+"manage.namePlaceholder" = "エントリ名";
+"manage.primaryLabel" = "プライマリ：";
+"manage.primaryFieldLabel" = "プライマリDNSサーバー";
+"manage.primaryPlaceholder" = "例：9.9.9.9";
+"manage.secondaryLabel" = "フォールバック（任意）：";
+"manage.secondaryFieldLabel" = "フォールバックDNSサーバー（任意）";
+"manage.secondaryPlaceholder" = "例：149.112.112.112";
+"manage.validationError" = "名前と有効なIPv4アドレスを入力してください。";
+"manage.save" = "保存";
+"manage.moveUp" = "上へ移動";
+"manage.moveDown" = "下へ移動";
+"manage.delete" = "%@を削除";
+
+/* Settings → About */
+"about.version" = "バージョン";
+"about.build" = "ビルド";
+"about.copyright" = "© 2026 Scott Lindahl";
+"about.githubRepository" = "GitHubリポジトリ";
+"about.githubLink" = "github.com/skottles";
+"about.githubLinkLabel" = "GitHubリポジトリ（github.com/skottles）";
+
+/* Onboarding */
+"onboarding.step1.title" = "DNS Swapへようこそ";
+"onboarding.step1.subtitle" = "作成者：Scott Lindahl";
+"onboarding.step1.body1" = "DNS Swapは、MacのDNSをDHCP、Pi-holeのようなローカルサーバー、Quad9やCloudflareのような公開リゾルバーの間で素早く切り替える方法です。";
+"onboarding.step1.body2" = "必要な手順はわずか数ステップです。次へをクリックして開始してください。";
+"onboarding.step2.title" = "DNS Swapはどこにありますか？";
+"onboarding.step2.subtitle" = "DNS Swapは画面上部のmacOSメニューバーにあります。";
+"onboarding.step2.body" = "DNS Swapにはいくつかの人気DNSサーバーが事前設定されています。メニューで1つを選ぶと、素早くDNSエンドポイントを変更できます。さらに、Pi-Holeのような外部やローカルのDNSエンドポイントも設定できます。新しいDNSプロファイルを追加するには、メニューから「カスタムDNSを追加…」を選択してください。";
+"onboarding.step3.title" = "カスタムプロファイルの追加は簡単です";
+"onboarding.step3.subtitle" = "数クリックで自分専用のDNSプロファイルを作成できます。";
+"onboarding.step3.body" = "メニューで「カスタムDNSを追加…」を選択したら、プライマリとセカンダリのDNSエンドポイントを入力し、任意の名前をつけます。保存をクリックすると、ローカル認証情報が求められます。完了すると、新しいエンドポイントがリストに追加され選択され、Macは新しいDNSサーバーを使用するようになります。";
+"onboarding.step4.title" = "DNS Swapをご利用いただきありがとうございます";
+"onboarding.step4.subtitle" = "無料でオープンソース、丁寧に作られています。";
+"onboarding.step4.body1" = "役に立つと感じて安定しているなら、GitHubでの簡単なご報告をいただければうれしいです。ありがとうございます！";
+"onboarding.step4.body2" = "質問や問題がありますか？github.com/skottlesでissueを開いてください。";
+"onboarding.dontShowAgain" = "このウィンドウを二度と表示しない";
+"onboarding.previous" = "戻る";
+"onboarding.next" = "次へ";
+"onboarding.end" = "完了";
+"onboarding.artworkScreenshot" = "ステップのスクリーンショット";
+"onboarding.artworkIcon" = "DNS Swapのアイコン";
+
+/* Errors and notices */
+"network.error.couldNotReadLocation" = "現在のネットワークロケーションを読み取れませんでした。";
+"network.error.couldNotSwitch" = "%@に切り替えられませんでした：%@";
+"custom.addCancelled" = "追加をキャンセルしました — '%@'は追加されていません。";
+"custom.applyFailed" = "%@を自動的に適用できませんでした（管理者権限が必要）。実行：sudo bash setup.sh --sync-custom";
+"custom.removeCancelled" = "削除をキャンセルしました — '%@'はリストに残っています。";
+"custom.removeFailed" = "%@のロケーションを削除できませんでした。実行：sudo bash setup.sh --sync-custom";
