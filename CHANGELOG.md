@@ -2,19 +2,34 @@
 
 All notable changes to DNS Swap are documented in this file.
 
-## [Unreleased]
+## [1.0.151](https://github.com/skottles/DNS-Swap/releases/tag/v1.0.151) — 2026-12-29
 
-- Added English and Spanish localization. All user-facing UI strings (menu,
-  Settings panes, onboarding, errors) are now translated; switch languages in
-  System Settings → General → Language & Region and relaunch the app.
-  Built-in profile names are intentionally not localized (they are brand
-  names and must match their macOS Network Location names exactly).
-- Added nine more languages: Portuguese (Brazil), French, German, Polish,
-  Swedish, Japanese, Korean, Simplified Chinese, and Russian.
-- Added `tools/check-localization.py`, which validates that every language
-  file has every key, format specifiers match, and all keys referenced in
-  Swift exist in English. `build.sh` now auto-detects any `.lproj` folder
-  under `locales/`, so adding a language is just a new folder + strings file.
+**Full localization is here.** DNS Swap now speaks **11 languages**, and every
+user-facing string is translated.
+
+### Added
+
+- **11 languages:** English, Spanish, Portuguese (Brazil), French, German,
+  Polish, Swedish, Japanese, Korean, Simplified Chinese, and Russian. The app
+  follows your Mac's preferred language — change it under **System Settings →
+  General → Language & Region**, then relaunch DNS Swap.
+- **Localization tooling:** `tools/check-localization.py` validates that every
+  language has every key, format specifiers match, and all keys referenced in
+  the app exist. `build.sh` now auto-detects any `.lproj` folder, so adding a
+  language is just a new folder + a strings file.
+
+### Fixed
+
+- **Manage DNS Entries** pane no longer shows raw translation keys in the
+  sidebar and header (a key-derivation bug that slipped through localization).
+- Corrected inaccurate claims about update checks and Gatekeeper behavior in
+  the README.
+
+### Changed
+
+- README reorganized (Languages moved up); onboarding documentation updated to
+  reflect the real screenshots and copy; onboarding step screenshots added.
+- Added a Buy Me a Coffee button, CHANGELOG, and funding links.
 
 ## [1.0.145](https://github.com/skottles/DNS-Swap/releases/tag/v1.0.145) — 2026-12-27
 
