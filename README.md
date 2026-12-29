@@ -253,8 +253,8 @@ Quick state check from Terminal without opening the menu:
 DNS Swap has **no analytics and no tracking**: it collects no usage data and
 stores everything locally (Network Locations, custom-profiles JSON,
 UserDefaults). Its only network activity is the `networksetup` commands it runs
-on your Mac — plus Sparkle update checks, which only happen if you configure an
-appcast feed yourself (see [Updates](#updates)).
+on your Mac — plus Sparkle update checks against the built-in appcast feed,
+which you can turn off (see [Updates](#updates)).
 
 ## Caveats
 
@@ -263,7 +263,7 @@ appcast feed yourself (see [Updates](#updates)).
   home, DNS won't resolve until you switch back — same behavior as setting DNS
   directly.
 - The app is ad-hoc signed for local use only. Gatekeeper may ask to confirm on
-  first launch (right-click → Open); it will not survive a quarantine download.
+  first launch (right-click → Open); see [First launch (Gatekeeper)](#first-launch-gatekeeper).
 - To change profile IPs later: edit `profiles` in `DNSSwapApp.swift` **and**
   re-run `setup.sh`.
 
