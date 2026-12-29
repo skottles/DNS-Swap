@@ -1,0 +1,109 @@
+/* DNS Swap — German (de) strings.
+   Keys match ../en.lproj/Localizable.strings. */
+
+/* Window titles */
+"window.settings.title" = "Einstellungen";
+"window.welcome.title" = "Willkommen";
+
+/* Menu bar dropdown */
+"menu.status.activeDHCP" = "Aktiv: %@ (DHCP)";
+"menu.status.active" = "Aktiv: %@ — %@";
+"menu.status.customLocation" = "Benutzerdefinierter Speicherort: %@";
+"menu.status.noLocations" = "Keine Speicherorte gefunden";
+"menu.subtitle.dhcp" = "DNS wird von Ihrem Router/DHCP bereitgestellt.";
+"menu.subtitle.expected" = "Erwartet: %@";
+"menu.needsSetup" = "⚠️ Führen Sie zuerst setup.sh aus (einmal, mit sudo).";
+"menu.section.builtin" = "Integriert";
+"menu.section.custom" = "Benutzerdefiniert";
+"menu.addCustomDNS" = "Benutzerdefiniertes DNS hinzufügen…";
+"menu.settings" = "Einstellungen…";
+"menu.openNetworkSettings" = "Netzwerkeinstellungen von macOS öffnen…";
+"menu.clearCache" = "DNS-Cache leeren";
+"menu.checkForUpdates" = "Nach Updates suchen…";
+"menu.refresh" = "Aktualisieren";
+"menu.quit" = "Beenden";
+"menu.notice.cacheCleared" = "✓ DNS-Cache geleert";
+"menu.notice.cacheUnavailable" = "✗ dscacheutil konnte nicht ausgeführt werden";
+"menu.notice.cacheFlushFailed" = "✗ dscacheutil fehlgeschlagen";
+
+/* Settings window */
+"settings.sidebar.general" = "Allgemein";
+"settings.sidebar.manage" = "DNS-Einträge verwalten";
+"settings.sidebar.about" = "Über";
+
+/* Settings → General */
+"general.startAtLogin.title" = "Beim Anmelden starten";
+"general.startAtLogin.subtitle" = "DNS Swap automatisch öffnen, wenn Sie sich anmelden";
+"general.loginItemsNote" = "Fügt DNS Swap unter Systemeinstellungen → Allgemein → Anmeldeobjekte hinzu. Keine zusätzliche Berechtigung erforderlich — die App registriert sich selbst.";
+"general.section.onboarding" = "Einführung";
+"general.firstRunWelcome.title" = "Willkommensnachricht beim ersten Start";
+"general.firstRunWelcome.subtitle" = "Einführungsfenster erneut anzeigen";
+"general.willAppearNextLaunch" = "Erscheint beim nächsten Start";
+"general.resetOnboarding" = "Zurücksetzen";
+"general.resetOnboarding.label" = "Einführung zurücksetzen";
+"general.section.updates" = "Updates";
+"general.automaticUpdates.title" = "Automatische Updates";
+"general.automaticUpdates.subtitle" = "Im Hintergrund nach neuen Versionen suchen";
+"general.currentVersion.title" = "Aktuelle Version";
+"general.checkNow" = "Jetzt prüfen";
+"general.homebrewNote" = "Über Homebrew installiert — Updates werden von Homebrew verwaltet. Führen Sie `brew upgrade` aus, um zu aktualisieren.";
+"general.loginItemRegisterFailed" = "Anmeldeobjekt konnte nicht registriert werden.";
+"general.loginItemRemoveFailed" = "Anmeldeobjekt konnte nicht entfernt werden.";
+
+/* Settings → Manage DNS Entries */
+"manage.title" = "Benutzerdefinierte DNS-Einträge";
+"manage.addEntry" = "+ Eintrag hinzufügen";
+"manage.cancel" = "Abbrechen";
+"manage.emptyList" = "Noch keine benutzerdefinierten Einträge. Klicken Sie auf \"%@\", um einen zu erstellen.";
+"manage.formTitle" = "Neuer benutzerdefinierter DNS-Eintrag";
+"manage.nameLabel" = "Eintragname";
+"manage.namePlaceholder" = "Eintragname";
+"manage.primaryLabel" = "Primär:";
+"manage.primaryFieldLabel" = "Primärer DNS-Server";
+"manage.primaryPlaceholder" = "z. B. 9.9.9.9";
+"manage.secondaryLabel" = "Ersatz (optional):";
+"manage.secondaryFieldLabel" = "Ersatz-DNS-Server (optional)";
+"manage.secondaryPlaceholder" = "z. B. 149.112.112.112";
+"manage.validationError" = "Geben Sie einen Namen und gültige IPv4-Adressen ein.";
+"manage.save" = "Speichern";
+"manage.moveUp" = "Nach oben";
+"manage.moveDown" = "Nach unten";
+"manage.delete" = "%@ löschen";
+
+/* Settings → About */
+"about.version" = "Version";
+"about.build" = "Build";
+"about.copyright" = "© 2026 Scott Lindahl";
+"about.githubRepository" = "GitHub-Repository";
+"about.githubLink" = "github.com/skottles";
+"about.githubLinkLabel" = "GitHub-Repository (github.com/skottles)";
+
+/* Onboarding */
+"onboarding.step1.title" = "Willkommen bei DNS Swap";
+"onboarding.step1.subtitle" = "Erstellt von Scott Lindahl";
+"onboarding.step1.body1" = "DNS Swap ist eine schnelle Möglichkeit, den DNS Ihres Macs zwischen DHCP, Heimservern wie Pi-hole und öffentlichen Resolvern wie Quad9 oder Cloudflare zu wechseln.";
+"onboarding.step1.body2" = "Es geht nur um wenige kurze Schritte. Klicken Sie auf Weiter, um zu beginnen.";
+"onboarding.step2.title" = "Wo finde ich DNS Swap?";
+"onboarding.step2.subtitle" = "DNS Swap befindet sich in der macOS-Menüleiste oben auf Ihrem Bildschirm.";
+"onboarding.step2.body" = "DNS Swap ist mit mehreren beliebten DNS-Servern vorkonfiguriert. Die Auswahl eines davon im Menü ändert schnell Ihren DNS-Endpunkt. Zusätzlich lässt er sich mit beliebigen externen oder lokalen DNS-Endpunkten wie Pi-Hole konfigurieren. Um ein neues DNS-Profil hinzuzufügen, wählen Sie einfach \"Benutzerdefiniertes DNS hinzufügen…\" im Menü.";
+"onboarding.step3.title" = "Benutzerdefinierte Profile hinzufügen ist einfach";
+"onboarding.step3.subtitle" = "Erstellen Sie Ihr eigenes DNS-Profil mit wenigen Klicks.";
+"onboarding.step3.body" = "Nachdem Sie im Menü \"Benutzerdefiniertes DNS hinzufügen…\" ausgewählt haben, geben Sie die primären und sekundären DNS-Endpunkte ein und geben ihm einen beliebigen Namen. Beim Speichern werden Sie aufgefordert, Ihre lokalen Zugangsdaten einzugeben. Sobald dies abgeschlossen ist, wird der neue Endpunkt zur Liste hinzugefügt, ausgewählt, und Ihr Mac verwendet den neuen DNS-Server.";
+"onboarding.step4.title" = "Danke, dass Sie DNS Swap nutzen";
+"onboarding.step4.subtitle" = "Kostenlos, Open Source und mit Sorgfalt gebaut.";
+"onboarding.step4.body1" = "Wenn es Ihnen nützlich und stabil erscheint, wäre eine kurze Notiz auf GitHub sehr willkommen. Danke!";
+"onboarding.step4.body2" = "Fragen oder Probleme? Erstellen Sie ein Issue auf github.com/skottles.";
+"onboarding.dontShowAgain" = "Dieses Fenster nicht mehr anzeigen";
+"onboarding.previous" = "Zurück";
+"onboarding.next" = "Weiter";
+"onboarding.end" = "Beenden";
+"onboarding.artworkScreenshot" = "Schritt-Screenshot";
+"onboarding.artworkIcon" = "DNS Swap-Symbol";
+
+/* Errors and notices */
+"network.error.couldNotReadLocation" = "Konnte den aktuellen Netzwerkstandort nicht lesen.";
+"network.error.couldNotSwitch" = "Konnte nicht zu %@ wechseln: %@";
+"custom.addCancelled" = "Hinzufügen abgebrochen — '%@' wurde nicht hinzugefügt.";
+"custom.applyFailed" = "%@ konnte nicht automatisch angewendet werden (erfordert Admin). Führen Sie aus: sudo bash setup.sh --sync-custom";
+"custom.removeCancelled" = "Entfernen abgebrochen — '%@' ist weiterhin in Ihrer Liste.";
+"custom.removeFailed" = "Standort für %@ konnte nicht entfernt werden. Führen Sie aus: sudo bash setup.sh --sync-custom";
