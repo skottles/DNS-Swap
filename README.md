@@ -12,19 +12,6 @@ DNS Swap is a native macOS menu bar app for quickly switching Domain Name System
 
 **Background:** Changing the DNS endpoint on macOS is pretty straightforward and easy with one caveat - it maintains the DNS entry no matter what network the computer is connected to. For people that connect to their own DNS server (example: Pi-Hole), that can cause an issue if the DNS is managed at the device level instead of at the router level. When the computer leaves the local network it will still be looking for that local DNS server, which won't resolve correctly. This menu bar app allows you to quickly connect to another DNS endpoint while away from the local network.
 
-## Languages
-
-DNS Swap is available in **English**, **Spanish**, **Portuguese (Brazil)**, **French**, **German**, **Polish**, **Swedish**, **Japanese**, **Korean**, **Simplified Chinese**, and **Russian**. The app follows your
-Mac's preferred language — change it in **System Settings → General → Language
-& Region**, then relaunch DNS Swap. Translations live in `locales/` (see
-`build.sh`); a missing string falls back to English, so adding a language
-is just a new `locales/<lang>.lproj/Localizable.strings` file — `build.sh`
-auto-detects every `.lproj` folder and bundles it. Run
-`python3 tools/check-localization.py` after adding or editing translations;
-it verifies that every language file contains every key, that format
-specifiers (`%@`, `%s`, …) match between languages, and that every key used
-in the Swift source actually exists in English.
-
 ## Screenshots
 
 <img src="assets/onboarding/04-menu.png" alt="DNS Swap menu bar menu showing the available profiles" width="560">
@@ -103,6 +90,19 @@ cannot be verified." To open it anyway:
 
 macOS remembers your choice, so the app opens normally thereafter. For full
 details, see Apple's guide: [Open a Mac app from an unknown developer](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac).
+
+## Languages
+
+DNS Swap is available in **English**, **Spanish**, **Portuguese (Brazil)**, **French**, **German**, **Polish**, **Swedish**, **Japanese**, **Korean**, **Simplified Chinese**, and **Russian**. The app follows your
+Mac's preferred language — change it in **System Settings → General → Language
+& Region**, then relaunch DNS Swap. Translations live in `locales/` (see
+`build.sh`); a missing string falls back to English, so adding a language
+is just a new `locales/<lang>.lproj/Localizable.strings` file — `build.sh`
+auto-detects every `.lproj` folder and bundles it. Run
+`python3 tools/check-localization.py` after adding or editing translations;
+it verifies that every language file contains every key, that format
+specifiers (`%@`, `%s`, …) match between languages, and that every key used
+in the Swift source actually exists in English.
 
 ## System Requirements
 
