@@ -14,7 +14,7 @@ DNS Swap is a native macOS menu bar app for quickly switching Domain Name System
 
 ## Languages
 
-DNS Swap is available in **English** and **Spanish**. The app follows your
+DNS Swap is available in **English**, **Spanish**, **Portuguese (Brazil)**, **French**, **German**, **Polish**, **Swedish**, **Japanese**, **Korean**, **Simplified Chinese**, and **Russian**. The app follows your
 Mac's preferred language — change it in **System Settings → General → Language
 & Region**, then relaunch DNS Swap. Translations live in `locales/` (see
 `build.sh`); a missing string falls back to English, so adding a language

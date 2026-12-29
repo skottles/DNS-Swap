@@ -9,6 +9,8 @@ All notable changes to DNS Swap are documented in this file.
   System Settings → General → Language & Region and relaunch the app.
   Built-in profile names are intentionally not localized (they are brand
   names and must match their macOS Network Location names exactly).
+- Added nine more languages: Portuguese (Brazil), French, German, Polish,
+  Swedish, Japanese, Korean, Simplified Chinese, and Russian.
 - Added `tools/check-localization.py`, which validates that every language
   file has every key, format specifiers match, and all keys referenced in
   Swift exist in English. `build.sh` now auto-detects any `.lproj` folder

@@ -1,6 +1,7 @@
 /* DNS Swap — English strings (source of truth).
    Keys are semantic; values are the English UI text.
-   Spanish lives in ../es.lproj/Localizable.strings. */
+   Translations live in the sibling <lang>.lproj folders (e.g. ../es.lproj,
+   ../fr.lproj, ../de.lproj, …). */
 
 /* Window titles. These are compared against NSWindow.title in NetworkState and
    AppDelegate (e.g. to find and raise the Settings window), so the localized
